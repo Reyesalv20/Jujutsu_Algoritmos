@@ -1,0 +1,42 @@
+# Jujutsu Kaisen: Domain Clash
+
+Prototipo académico de combate por turnos, con estética de anime.
+
+## Ejecutar
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 main.py
+```
+
+Requiere Python 3 y Tkinter en una sesión de escritorio. Pillow carga los recursos visuales; pygame reproduce música y efectos. En macOS hay una alternativa de audio mediante afplay.
+
+## Demo
+
+Selecciona Gojo, Sukuna o Megumi y comienza el exorcismo. Por ahora todos usan las técnicas de Gojo. Selecciona técnicas o pide una sugerencia con Knapsack y pulsa Liberar técnica. Cada turno tienes 100 de energía. La maldición empieza con 300 de vida y responde con 25 de daño si sobrevive. Reiniciar permite volver a jugar.
+
+Hay auras, partículas, carga de energía, impacto, número de daño y sacudida de pantalla. La música provisional es una instrumental original; no es la canción del opening. Cargar canción permite usar un MP3, OGG o WAV local. El botón de YouTube abre el video de referencia en el navegador. Hay controles de música, silencio y volumen.
+
+Set Cover y Graph Coloring muestran escenarios de ejemplo: todavía no están conectados a los módulos de los compañeros.
+
+## Organización
+
+- `knapsack.py`: heurística de Ruth; no se reemplazó su estrategia.
+- `juego/combate.py`: estado y reglas provisionales.
+- `juego/interfaz.py`: interfaz y animaciones.
+- `juego/audio.py`: música y efectos.
+- `assets/`: imágenes y audio del prototipo.
+- `docs/RECURSOS.md`: procedencia y prompts de las imágenes.
+- `docs/FRONTEND.md`: recorrido para la reunión.
+
+## Verificación y limitaciones
+
+Se comprobaron compilación, reglas del combate, archivos WAV y controles de audio con un motor simulado. Las previsualizaciones de `docs/capturas/` son renders estáticos de las órdenes de dibujo, no capturas de una ventana en ejecución. La apertura de Tkinter falló previamente con código 134 en el entorno del asistente, y afplay no pudo iniciar la salida de audio (AudioQueueStart -66680). La reproducción audible y la fluidez requieren comprobación en el escritorio del usuario.
+
+## Poses de los personajes
+
+La demo alterna cuatro imágenes por personaje: reposo, preparación, ataque y recibir daño. Son 16 dibujos nuevos en `assets/anime_poses.png`, generados con ImageGen. El enemigo contraataca si sobrevive. La lógica de daño sigue separada de la animación.
+
+`docs/capturas/animacion.gif` muestra una secuencia renderizada sin abrir Tkinter. La ventana real sigue pendiente de verificación en escritorio. Más detalles y prompt: `docs/ANIMACION.md`.
+
+Hay una maldición genérica implementada. Se propone agregar Jogo, Hanami y Mahito para la entrega; todavía no están implementados.
