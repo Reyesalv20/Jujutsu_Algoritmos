@@ -7,6 +7,7 @@ import math
 import time
 import webbrowser
 from juego.audio import Audio
+from juego.efectos import perfil
 from juego.sprites import cargar_poses
 from juego.animacion import poses_turno, duracion_turno, ATAQUE, DANIO
 from juego.combate import Combate, TECNICAS
@@ -69,7 +70,7 @@ class Interfaz:
         if self.animacion:
             tiempo = self.reloj - self.animacion['inicio']
             if tiempo > .45 and not self.animacion['impacto']:
-                self.audio.efecto('impacto')
+                self.audio.efecto(perfil(self.personaje)['id'] + '_impacto')
                 self.animacion['impacto'] = True
             if self.animacion['contraataque'] and tiempo > 1.48 and not self.animacion['respuesta']:
                 self.audio.efecto('impacto')
@@ -91,6 +92,7 @@ class Interfaz:
         archivo = filedialog.askopenfilename(title='Elegir música local',
             filetypes=[('Audio', '*.mp3 *.ogg *.wav'), ('Todos', '*')])
         if archivo:
+            self.audio.personalizada = True
             self.audio.pista = Path(archivo)
             self.audio.reproducir_musica()
 
@@ -156,6 +158,7 @@ class Interfaz:
     def volver(self):
         self.animacion = None
         self.pantalla = 'inicio'
+        self.audio.seleccionar_intro()
         self.dibujar()
 
     def elegir(self, indice):
@@ -164,6 +167,7 @@ class Interfaz:
     def comenzar(self):
         self.combate.reiniciar()
         self.pantalla = 'combate'
+        self.audio.seleccionar_personaje(perfil(self.personaje)['id'])
         if not self.audio.musica_activa:
             self.audio.reproducir_musica()
 
@@ -187,10 +191,12 @@ class Interfaz:
         enemigo_anterior = self.combate.enemigo
         turno_anterior = self.combate.turno
         if self.combate.atacar():
-            self.audio.efecto('energia')
+            self.audio.efecto(perfil(self.personaje)['id'] + '_carga')
             principal = next((n for n in ['Púrpura', 'Rojo', 'Azul', 'Golpe reforzado'] if n in nombres), 'Azul')
+            indice_tecnica = next(i for i, tecnica in enumerate(TECNICAS) if tecnica['nombre'] == principal)
+            etiqueta = perfil(self.personaje)['etiquetas'][indice_tecnica]
             self.animacion = {'inicio': time.monotonic(), 'impacto': False,
-                             'tecnica': principal.upper(), 'danio': danio,
+                             'tecnica': etiqueta.upper(), 'danio': danio,
                              'contraataque': self.combate.enemigo > 0, 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
                              'turno_anterior': turno_anterior}
@@ -272,13 +278,14 @@ class Interfaz:
         self.boton(28, 689, 260, 48, 'COMENZAR EXORCISMO  →', self.comenzar, True)
         self.boton(306, 689, 250, 48, 'Abrir opening en YouTube',
                    lambda: webbrowser.open('https://www.youtube.com/watch?v=5yb2N3pnztU'))
-        self.texto(28, 754, 'Demo académica · Todos los personajes usan provisionalmente las técnicas de Gojo.', 10, MUTED)
+        self.boton(574, 689, 190, 48, 'Cambiar intro', lambda: self.audio.seleccionar_intro(alternar=True))
+        self.texto(28, 754, 'Demo académica · Efectos por personaje; costes y daño compartidos provisionalmente.', 10, MUTED)
         self.texto(28, 780, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def etiqueta_audio(self):
         if self.audio.estado.startswith(('No ', 'Audio no', 'Instala')):
             return self.audio.estado
-        if self.audio.pista.name == 'ambiente.wav':
+        if self.audio.pista.name == 'ambiente.wav' or self.audio.pista.parent.name == 'originales':
             return 'Audio: instrumental original provisional. Usa «Cargar canción» para reproducir tu archivo local.'
         return 'Música local: ' + self.audio.pista.name
 
@@ -345,7 +352,7 @@ class Interfaz:
             tono=['#86b9ff','#ff6578','#e5b87c','#c196ff'][i]
             self.caja(x, 573, ancho, 121, '#291e36' if elegido else '#191620', tono if elegido else '#3c2b40')
             self.caja(x, 573, ancho, 4, tono)
-            self.texto(x+12, 593, ('● ' if elegido else '○ ')+tecnica['nombre'], 12, WHITE, True)
+            self.texto(x+12, 593, ('● ' if elegido else '○ ')+perfil(self.personaje)['etiquetas'][i], 12, WHITE, True)
             self.texto(x+12, 629, f"{tecnica['energia']} ENERGÍA", 10, tono, True)
             self.texto(x+12, 657, f"{tecnica['danio']} de daño", 12, MUTED)
             if not g.terminado and not self.animacion:
@@ -375,6 +382,9 @@ class Interfaz:
                    'ROJO': ('#591a31', '#eb3157', '#ffe4dc'),
                    'GOLPE REFORZADO': ('#514025', '#e5af4d', '#fff6dc')}
         oscuro, medio, claro = ('#591a31', '#eb3157', '#ffe4dc') if contra else colores.get(self.animacion['tecnica'], colores['PÚRPURA'])
+        if not contra and self.personaje in (1, 2):
+            self.efecto_tematico(w, t, self.personaje)
+            return
         if t<.34:
             radio=15+t*160
             c.create_oval(x1-radio,310-radio,x1+radio,310+radio,outline=medio,width=5)
@@ -397,6 +407,44 @@ class Interfaz:
         self.texto(w/2-165, 180, 'CONTRAATAQUE' if contra else self.animacion['tecnica'], 16, '#ecceff', True)
         if .34<t<.64:
             c.move('all', math.sin(t*110)*5, math.cos(t*90)*3)
+
+    def efecto_tematico(self, w, t, personaje):
+        c = self.canvas
+        x1, x2 = w*.27, w*.73
+        if personaje == 1:
+            # Cortes diagonales que aparecen sucesivamente alrededor del rival.
+            if t < .34:
+                for i in range(3):
+                    x=x1-35+i*28
+                    c.create_line(x-18,350,x+18,270,fill='#f34c68',width=3)
+            else:
+                for i in range(min(5, 1+int((t-.34)*18))):
+                    cx=x2+(i-2)*22
+                    cy=300+(i%2)*30
+                    inclinacion=1 if i%2 else -1
+                    c.create_line(cx-75,cy-90*inclinacion,cx+75,cy+90*inclinacion,fill='#6f122d',width=11)
+                    c.create_line(cx-75,cy-90*inclinacion,cx+75,cy+90*inclinacion,fill='#ff5772',width=5)
+                    c.create_line(cx-75,cy-90*inclinacion,cx+75,cy+90*inclinacion,fill='#fff1f0',width=1)
+            titulo = self.animacion['tecnica']
+        else:
+            # Sombra que recorre el suelo y se eleva en forma de garras.
+            avance=min(1,t/.5)
+            for i in range(9):
+                centro=x1+(x2-x1)*avance*i/8
+                c.create_oval(centro-36,415-i%2*8,centro+36,442,fill='#080c1a',outline='#416b72',width=2)
+            if t>.34:
+                for i in range(5):
+                    cx=x2-70+i*35
+                    alto=80+35*math.sin(i+t*12)
+                    c.create_polygon(cx-16,425,cx-7,425-alto,cx+10,393,cx+20,425,
+                                     fill='#11192c',outline='#71cdbd',width=2)
+            titulo = self.animacion['tecnica']
+        self.caja(w/2-180,174,360,32,'#27132f')
+        self.texto(w/2-165,180,titulo,16,'#ecceff',True)
+        if t>.5:
+            self.texto(x2-25,220-(t-.5)*60,f"−{self.animacion['danio']}",30,'#fff1fa',True)
+        if .34<t<.64:
+            c.move('all',math.sin(t*110)*5,math.cos(t*90)*3)
 
     def zonas(self, x, y, ancho, grafo):
         posiciones = [(x+i*(ancho/5), y+(12 if i%2 else 0)) for i in range(5)]

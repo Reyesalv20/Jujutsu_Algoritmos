@@ -10,7 +10,12 @@ os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
 class Audio:
     def __init__(self):
         self.carpeta = Path(__file__).resolve().parents[1] / 'assets' / 'audio'
-        self.pista = self.carpeta / 'ambiente.wav'
+        self.songs = Path(__file__).resolve().parents[1] / 'songs'
+        self.intro = 0
+        self.pista = self.songs / 'Intro 1.mp3'
+        if not self.pista.exists():
+            self.pista = self.carpeta / 'ambiente.wav'
+        self.personalizada = False
         self.volumen = 0.35
         self.silenciado = False
         self.musica_activa = False
@@ -27,6 +32,38 @@ class Audio:
         except Exception as error:
             # El juego sigue funcionando si falta un dispositivo de sonido.
             self.estado = 'Audio listo (macOS)' if self.afplay else f'Audio no disponible: {error}'
+
+    def seleccionar_personaje(self, personaje):
+        """Prioriza el audio local del usuario; usa una pieza original si falta."""
+        if self.personalizada:
+            return
+        carpeta = self.carpeta / 'musica'
+        nombres = {'gojo': 'Gojo Song.mp3', 'sukuna': 'Sukuna Song.mp3', 'megumi': 'Megumi.mp3'}
+        opciones = [self.songs / nombres[personaje]] if personaje in nombres else []
+        opciones.extend(carpeta / f'{personaje}{ext}' for ext in ('.mp3', '.ogg', '.wav'))
+        opciones.append(self.carpeta / 'originales' / f'{personaje}.wav')
+        nueva = next((ruta for ruta in opciones if ruta.exists()), self.carpeta / 'ambiente.wav')
+        if nueva != self.pista:
+            activa = self.musica_activa
+            self.detener_musica()
+            self.pista = nueva
+            if activa:
+                self.reproducir_musica()
+
+    def seleccionar_intro(self, alternar=False):
+        if self.personalizada:
+            return
+        if alternar:
+            self.intro = 1 - self.intro
+        opciones = [self.songs / f'Intro {self.intro+1}.mp3',
+                    self.songs / f'Intro {2-self.intro}.mp3', self.carpeta / 'ambiente.wav']
+        nueva = next((ruta for ruta in opciones if ruta.exists()), self.carpeta / 'ambiente.wav')
+        if nueva != self.pista:
+            activa = self.musica_activa
+            self.detener_musica()
+            self.pista = nueva
+            if activa:
+                self.reproducir_musica()
 
     def _detener_proceso(self):
         if self.proceso is not None:

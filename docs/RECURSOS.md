@@ -20,3 +20,21 @@ Use case: stylized-concept. Asset type: background painting for anime 2D combat 
 
 El botón del opening abre https://www.youtube.com/watch?v=5yb2N3pnztU en el navegador. Para música dentro del juego, usar Cargar canción con un archivo MP3, OGG o WAV local. No se copia el archivo seleccionado al repositorio. La música se reproduce en bucle al comenzar; volumen y silencio controlan el audio. Pygame es el motor recomendado; afplay es la alternativa en macOS. La ventana sigue funcionando si no hay audio.
 
+
+## Audio y efectos por personaje
+
+Se añadieron tres piezas instrumentales originales, sintetizadas sin samples ni melodías del anime:
+
+- `assets/audio/originales/gojo.wav`: arpegios y tonos luminosos.
+- `assets/audio/originales/sukuna.wav`: percusión más intensa y registro grave.
+- `assets/audio/originales/megumi.wav`: textura lenta y ambiente oscuro.
+
+`work/crear_audio_personajes.py` genera estas pistas y seis efectos: carga e impacto para cada personaje. No son canciones oficiales ni versiones de SPECIALZ. La música comercial solicitada no se descargó.
+
+Los efectos visuales de Sukuna son cortes diagonales rojos; los de Megumi son sombras que avanzan por el suelo y emergen como garras; Gojo conserva sus efectos de energía según la técnica seleccionada. Son representaciones simplificadas para la demo. Los nombres de Sukuna y Megumi en las tarjetas son etiquetas temáticas del prototipo, no una implementación de todas sus técnicas canónicas. Internamente los cuatro costes y daños siguen compartidos y Knapsack no cambió.
+
+Los archivos locales de `assets/audio/musica/` tienen prioridad sobre las instrumentales. La reproducción real aún debe comprobarse en el equipo: el entorno del asistente no tiene salida de audio utilizable.
+
+## Canciones aportadas posteriormente
+
+La usuaria añadió cinco MP3 en `songs/`. Se verificaron sus metadatos y se conectaron al menú y a los personajes sin descargarlos, convertirlos ni renombrarlos. Las intros alternan mediante Cambiar intro; las canciones de personaje comienzan al entrar al combate. `songs/README.md` contiene la asignación. Estas canciones tienen prioridad sobre las pistas provisionales, salvo que se seleccione un archivo manualmente.

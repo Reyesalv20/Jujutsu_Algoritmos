@@ -40,3 +40,13 @@ La demo alterna cuatro imágenes por personaje: reposo, preparación, ataque y r
 `docs/capturas/animacion.gif` muestra una secuencia renderizada sin abrir Tkinter. La ventana real sigue pendiente de verificación en escritorio. Más detalles y prompt: `docs/ANIMACION.md`.
 
 Hay una maldición genérica implementada. Se propone agregar Jogo, Hanami y Mahito para la entrega; todavía no están implementados.
+
+## Música y efectos por personaje
+
+Cada personaje tiene una pista original y sonidos de carga e impacto propios. Gojo usa energía luminosa, Sukuna cortes y Megumi sombras. Las tarjetas cambian sus etiquetas visuales, conservando costes y daño compartidos para la demo. No se modificó la heurística Knapsack.
+
+Para música local, consulta `assets/audio/musica/README.md`. Las pistas incluidas son originales y no corresponden a las canciones de YouTube solicitadas.
+
+## Canciones aportadas en songs
+
+El menú usa `songs/Intro 1.mp3`; Cambiar intro alterna con `Intro 2.mp3`. Al comenzar el combate se carga `Gojo Song.mp3`, `Sukuna Song.mp3` o `Megumi.mp3`. Al regresar al menú vuelve la intro. No hace falta renombrar ni mover estos archivos. Ver `songs/README.md`.

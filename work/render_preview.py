@@ -55,7 +55,7 @@ a.canvas=Canvas();a.imagenes={};a.originales={}
 for n in ('arena','personajes'):
     a.originales[n]=Image.open(Path('assets')/('anime_'+n+'.png')).convert('RGBA')
 from types import SimpleNamespace
-a.audio=SimpleNamespace(musica_activa=False,silenciado=False,volumen=.35,pista=Path('ambiente.wav'),estado='Audio listo',alternar_silencio=lambda:None,cambiar_volumen=lambda:None)
+a.audio=SimpleNamespace(musica_activa=False,silenciado=False,volumen=.35,pista=Path('ambiente.wav'),estado='Audio listo',alternar_silencio=lambda:None,cambiar_volumen=lambda:None,seleccionar_intro=lambda **kw:None)
 from juego.sprites import cargar_poses
 a.poses=cargar_poses('assets/anime_poses.png')
 a.animacion=None;a.reloj=0
@@ -85,3 +85,11 @@ for i in range(27):
     frames.append(a.canvas.imagen.resize((944,656)).convert('P',palette=Image.Palette.ADAPTIVE,colors=128))
 frames[0].save('docs/capturas/animacion.gif',save_all=True,append_images=frames[1:],duration=100,loop=0,optimize=False)
 print('Secuencia de poses renderizada en GIF.')
+
+from juego.efectos import perfil
+for personaje in [1,2]:
+    a.personaje=personaje
+    a.animacion={**base,'tecnica':perfil(personaje)['etiquetas'][3].upper()}
+    with patch('juego.interfaz.time.monotonic',return_value=.7):
+        a.dibujar()
+    a.canvas.imagen.save('docs/capturas/'+perfil(personaje)['id']+'_efecto.png')
