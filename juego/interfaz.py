@@ -5,7 +5,6 @@ import tkinter as tk
 from tkinter import filedialog
 import math
 import time
-import webbrowser
 from juego.audio import Audio
 from juego.efectos import perfil
 from juego.sprites import cargar_poses
@@ -50,6 +49,7 @@ class Interfaz:
         self.acciones = []
         self.destello = False
         self.audio = Audio()
+        self.audio.reproducir_musica()
         self.animacion = None
         self.reloj = 0
         self.canvas.bind('<Configure>', lambda e: self.dibujar())
@@ -168,8 +168,6 @@ class Interfaz:
         self.combate.reiniciar()
         self.pantalla = 'combate'
         self.audio.seleccionar_personaje(perfil(self.personaje)['id'])
-        if not self.audio.musica_activa:
-            self.audio.reproducir_musica()
 
     def cambiar_panel(self, nombre):
         self.panel = nombre
@@ -276,9 +274,7 @@ class Interfaz:
             self.texto(x+18, 641, rol, 10, MUTED)
             self.acciones.append((x, 330, x+ancho, 667, lambda i=i: self.elegir(i)))
         self.boton(28, 689, 260, 48, 'COMENZAR EXORCISMO  →', self.comenzar, True)
-        self.boton(306, 689, 250, 48, 'Abrir opening en YouTube',
-                   lambda: webbrowser.open('https://www.youtube.com/watch?v=5yb2N3pnztU'))
-        self.boton(574, 689, 190, 48, 'Cambiar intro', lambda: self.audio.seleccionar_intro(alternar=True))
+        self.boton(306, 689, 190, 48, 'Cambiar intro', lambda: self.audio.seleccionar_intro(alternar=True))
         self.texto(28, 754, 'Demo académica · Efectos por personaje; costes y daño compartidos provisionalmente.', 10, MUTED)
         self.texto(28, 780, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 

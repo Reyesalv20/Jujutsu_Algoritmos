@@ -15,7 +15,7 @@ Requiere Python 3 y Tkinter en una sesión de escritorio. Pillow carga los recur
 
 Selecciona Gojo, Sukuna o Megumi y comienza el exorcismo. Por ahora todos usan las técnicas de Gojo. Selecciona técnicas o pide una sugerencia con Knapsack y pulsa Liberar técnica. Cada turno tienes 100 de energía. La maldición empieza con 300 de vida y responde con 25 de daño si sobrevive. Reiniciar permite volver a jugar.
 
-Hay auras, partículas, carga de energía, impacto, número de daño y sacudida de pantalla. La música provisional es una instrumental original; no es la canción del opening. Cargar canción permite usar un MP3, OGG o WAV local. El botón de YouTube abre el video de referencia en el navegador. Hay controles de música, silencio y volumen.
+Hay auras, partículas, carga de energía, impacto, número de daño y sacudida de pantalla. La música provisional es una instrumental original; no es la canción del opening. Cargar canción permite usar un MP3, OGG o WAV local. La música comienza automáticamente al abrir el juego y puede apagarse con Música: ON/OFF. La elección de apagarla se respeta al cambiar de pantalla o personaje. Hay controles de música, silencio y volumen.
 
 Set Cover y Graph Coloring muestran escenarios de ejemplo: todavía no están conectados a los módulos de los compañeros.
 

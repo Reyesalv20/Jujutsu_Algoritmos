@@ -3,8 +3,8 @@
 1. Instalar dependencias con `python3 -m pip install -r requirements.txt`.
 2. Ejecutar `python3 main.py`.
 3. Seleccionar personaje y pulsar Comenzar exorcismo. Todos comparten técnicas provisionalmente.
-4. La instrumental original comienza en bucle. Probar Música, Sonido y Volumen.
-5. Usar Cargar canción para un archivo local o Abrir opening en YouTube para el enlace de referencia. El enlace no se reproduce dentro del juego.
+4. La intro comienza automáticamente al abrir la aplicación. Probar Música, Sonido y Volumen; OFF se respeta al entrar al combate.
+5. Usar Cargar canción para un archivo local o Cambiar intro para alternar las dos canciones del menú.
 6. Seleccionar técnicas o pedir una sugerencia a Knapsack; comprobar energía y liberar el ataque.
 7. Observar carga, energía, partículas, impacto y daño. Reiniciar o cambiar de personaje.
 8. Mostrar las pestañas Set Cover y Graph Coloring como espacios de integración, sin resultados inventados.
