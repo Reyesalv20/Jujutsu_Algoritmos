@@ -378,6 +378,9 @@ class Interfaz:
                    'ROJO': ('#591a31', '#eb3157', '#ffe4dc'),
                    'GOLPE REFORZADO': ('#514025', '#e5af4d', '#fff6dc')}
         oscuro, medio, claro = ('#591a31', '#eb3157', '#ffe4dc') if contra else colores.get(self.animacion['tecnica'], colores['PÚRPURA'])
+        if not contra and self.personaje == 0:
+            self.efecto_gojo(w, t)
+            return
         if not contra and self.personaje in (1, 2):
             self.efecto_tematico(w, t, self.personaje)
             return
@@ -403,6 +406,85 @@ class Interfaz:
         self.texto(w/2-165, 180, 'CONTRAATAQUE' if contra else self.animacion['tecnica'], 16, '#ecceff', True)
         if .34<t<.64:
             c.move('all', math.sin(t*110)*5, math.cos(t*90)*3)
+
+    def efecto_gojo(self, w, t):
+        """Orbes, convergencia y distorsión; separado del rayo de la maldición."""
+        c = self.canvas
+        tecnica = self.animacion['tecnica']
+        origen, destino, y = w*.27+48, w*.73, 305
+        tonos = {'AZUL': ('#173657', '#408fff', '#d1faff'),
+                 'ROJO': ('#58192c', '#ff456a', '#ffe5eb'),
+                 'PÚRPURA': ('#392057', '#b263ff', '#fff0ff'),
+                 'GOLPE REFORZADO': ('#273e55', '#8bc6ed', '#f2fdff')}
+        oscuro, tono, claro = tonos.get(tecnica, tonos['PÚRPURA'])
+
+        def orbe(x, cy, radio, color, centro):
+            for aumento, grosor in [(14, 1), (8, 2), (3, 3)]:
+                r=radio+aumento
+                c.create_oval(x-r,cy-r,x+r,cy+r,outline=color,width=grosor)
+            c.create_oval(x-radio,cy-radio,x+radio,cy+radio,fill=oscuro,outline=color,width=3)
+            r=radio*.6
+            c.create_oval(x-r,cy-r,x+r,cy+r,fill=color,outline=centro,width=2)
+            r=radio*.22
+            c.create_oval(x-r,cy-r,x+r,cy+r,fill=centro,outline='')
+
+        if t < .32:
+            progreso=t/.32
+            if tecnica == 'PÚRPURA':
+                # Azul y rojo convergen antes de liberar el orbe violeta.
+                separacion=48*(1-progreso)
+                orbe(origen-separacion,y-14*(1-progreso),12,'#438fff','#ccefff')
+                orbe(origen+separacion,y+14*(1-progreso),12,'#ff416a','#ffe8e9')
+            else:
+                orbe(origen,y,10+12*progreso,tono,claro)
+        elif t < .45:
+            progreso=(t-.32)/.13
+            x=origen+(destino-origen)*progreso
+            # Una estela de motas, sin el haz horizontal del enemigo.
+            for i in range(8):
+                px=x-i*13
+                r=max(1,7-i*.8)
+                c.create_oval(px-r,y-r,px+r,y+r,fill=tono,outline='')
+            orbe(x,y,22 if tecnica=='PÚRPURA' else 17,tono,claro)
+            c.create_oval(x-48,y-23,x+48,y+23,outline=claro,width=2)
+        else:
+            progreso=min(1,(t-.45)/.45)
+            if tecnica == 'AZUL':
+                # Las motas se atraen hacia un núcleo azul, como un remolino.
+                orbe(destino,y,22-10*progreso,tono,claro)
+                for i in range(18):
+                    angulo=i*math.tau/18+t*14
+                    radio=100*(1-progreso)+15
+                    px=destino+math.cos(angulo)*radio
+                    py=y+math.sin(angulo)*radio*.72
+                    c.create_line(px,py,destino+math.cos(angulo+.25)*radio*.65,
+                                  y+math.sin(angulo+.25)*radio*.5,fill=tono,width=3)
+            elif tecnica == 'ROJO':
+                # Ondas que se expanden desde el impacto, en sentido de repulsión.
+                for i in range(3):
+                    radio=15+((progreso+i/3)%1)*105
+                    c.create_oval(destino-radio,y-radio*.75,destino+radio,y+radio*.75,
+                                  outline=tono if i%2 else claro,width=3)
+            elif tecnica == 'PÚRPURA':
+                orbe(destino,y,34-12*progreso,tono,claro)
+                for i in range(3):
+                    radio=36+progreso*75+i*9
+                    c.create_oval(destino-radio,y-radio*.72,destino+radio,y+radio*.72,
+                                  outline=tono if i%2 else claro,width=2)
+            else:
+                radio=16+progreso*70
+                c.create_oval(destino-radio,y-radio,destino+radio,y+radio,outline=claro,width=4)
+            for i in range(14):
+                angulo=i*math.tau/14+t*2
+                radio=28+progreso*95
+                px=destino+math.cos(angulo)*radio
+                py=y+math.sin(angulo)*radio*.8
+                c.create_line(px,py,px+math.cos(angulo)*12,py+math.sin(angulo)*12,fill=tono,width=2)
+            self.texto(destino-25,210-progreso*35,f"−{self.animacion['danio']}",30,claro,True)
+        self.caja(w/2-180,174,360,32,'#21162f')
+        self.texto(w/2-165,180,'GOJO / '+tecnica,16,claro,True)
+        if .45<t<.65:
+            c.move('all',math.sin(t*110)*5,math.cos(t*90)*3)
 
     def efecto_tematico(self, w, t, personaje):
         c = self.canvas
