@@ -30,7 +30,9 @@ class Canvas:
         image=kw['image'].imagen
         self.imagen.paste(image,(round(x),round(y)),image)
     def create_text(self,x,y,**kw):
-        family,size,weight=kw.get('font',('Helvetica',12,'normal'))
+        fuente=kw.get('font',('Helvetica',12,'normal'))
+        family,size=fuente[:2]
+        weight=fuente[2] if len(fuente)>2 else 'normal'
         font=ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial'+(' Bold' if weight=='bold' else '')+'.ttf',size)
         text=kw['text']
         if 'width' in kw:
@@ -55,9 +57,11 @@ a.canvas=Canvas();a.imagenes={};a.originales={}
 for n in ('arena','personajes'):
     a.originales[n]=Image.open(Path('assets')/('anime_'+n+'.png')).convert('RGBA')
 from types import SimpleNamespace
-a.audio=SimpleNamespace(musica_activa=False,silenciado=False,volumen=.35,pista=Path('ambiente.wav'),estado='Audio listo',alternar_silencio=lambda:None,cambiar_volumen=lambda:None,seleccionar_intro=lambda **kw:None)
+a.audio=SimpleNamespace(musica_activa=False,silenciado=False,volumen=.35,pista=Path('ambiente.wav'),estado='Audio listo',alternar_silencio=lambda:None,cambiar_volumen=lambda:None,seleccionar_intro=lambda **kw:None,efecto=lambda nombre:None)
 from juego.sprites import cargar_poses
 a.poses=cargar_poses('assets/anime_poses.png')
+a.poses_villanos=cargar_poses('assets/villanos_poses.png',numero_filas=3)
+a.originales['gojo_fx']=Image.open('assets/gojo_cinematica.png').convert('RGBA')
 a.animacion=None;a.reloj=0
 a.combate=Combate();a.personaje=0;a.panel='Knapsack';a.destello=False
 for pantalla in ('inicio','combate'):
@@ -73,14 +77,15 @@ a.combate.elegidas={'Púrpura','Golpe reforzado'}
 a.combate.atacar()
 base={'inicio':0,'impacto':True,'tecnica':'PÚRPURA','danio':155,
       'contraataque':True,'respuesta':False,'vida_anterior':100,
-      'enemigo_anterior':300,'turno_anterior':1}
-for i in range(27):
+      'enemigo_anterior':300,'turno_anterior':1,'cinematica':True}
+for i in range(40):
     t=i*.1
     a.reloj=t
-    a.animacion=base if t<duracion_turno(True) else None
+    from juego.animacion import tiempo_visual
+    a.animacion=base if tiempo_visual(t,True)<duracion_turno(True) else None
     with patch('juego.interfaz.time.monotonic',return_value=t):
         a.dibujar()
-    if i==7:
+    if i==14:
         a.canvas.imagen.save('docs/capturas/ataque.png')
     frames.append(a.canvas.imagen.resize((944,656)).convert('P',palette=Image.Palette.ADAPTIVE,colors=128))
 frames[0].save('docs/capturas/animacion.gif',save_all=True,append_images=frames[1:],duration=100,loop=0,optimize=False)
@@ -89,7 +94,30 @@ print('Secuencia de poses renderizada en GIF.')
 from juego.efectos import perfil
 for personaje in [1,2]:
     a.personaje=personaje
-    a.animacion={**base,'tecnica':perfil(personaje)['etiquetas'][3].upper()}
+    a.animacion={**base,'tecnica':perfil(personaje)['etiquetas'][3].upper(),'cinematica':False}
     with patch('juego.interfaz.time.monotonic',return_value=.7):
         a.dibujar()
     a.canvas.imagen.save('docs/capturas/'+perfil(personaje)['id']+'_efecto.png')
+
+from juego.villanos import VILLANOS
+a.personaje=0
+for i,rival in enumerate(VILLANOS):
+    a.combate=Combate(i)
+    a.combate.elegidas={'Azul','Rojo','Golpe reforzado'}
+    a.combate.atacar()
+    a.animacion={**base,'enemigo_anterior':rival['vida'],'tecnica':'PÚRPURA'}
+    with patch('juego.interfaz.time.monotonic',return_value=3.02):
+        a.dibujar()
+    a.canvas.imagen.save('docs/capturas/'+rival['id']+'_contraataque.png')
+
+a.personaje=0
+for ganar in [True,False]:
+    a.combate=Combate()
+    while not a.combate.terminado:
+        a.combate.elegidas={'Azul','Rojo','Golpe reforzado'} if ganar else {'Golpe reforzado'}
+        a.combate.atacar()
+    a.animacion=None
+    a.pantalla='combate'
+    a.mostrar_resultado()
+    a.dibujar()
+    a.canvas.imagen.save('docs/capturas/'+('victoria' if ganar else 'derrota')+'.png')

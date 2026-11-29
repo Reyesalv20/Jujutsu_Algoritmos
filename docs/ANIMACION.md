@@ -8,7 +8,7 @@ Durante el turno primero se muestra la preparación y ataque del jugador. Si el 
 
 ## Villanos
 
-Actualmente hay una maldición genérica implementada. La propuesta para la entrega es un máximo inicial de tres villanos: Jogo, Hanami y Mahito. Aún no se agregaron sus imágenes, reglas ni combates. El equipo debe confirmar esta selección antes de ampliar el juego.
+La demo usa a Jogo, Hanami y Mahito como rivales seleccionables, con poses y contraataques propios. La maldición genérica del atlas original se conserva como respaldo visual si falta el nuevo recurso. Ver `VILLANOS.md`.
 
 ## Recurso generado
 

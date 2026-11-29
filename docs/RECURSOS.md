@@ -38,3 +38,7 @@ Los archivos locales de `assets/audio/musica/` tienen prioridad sobre las instru
 ## Canciones aportadas posteriormente
 
 La usuaria añadió cinco MP3 en `songs/`. Se verificaron sus metadatos y se conectaron al menú y a los personajes sin descargarlos, convertirlos ni renombrarlos. Las intros alternan mediante Cambiar intro; las canciones de personaje comienzan al entrar al combate. `songs/README.md` contiene la asignación. Estas canciones tienen prioridad sobre las pistas provisionales, salvo que se seleccione un archivo manualmente.
+
+## Sonidos suaves de interfaz
+
+Se reemplazó el pitido de selección por un clic amortiguado de 55 ms. Las pestañas de algoritmos usan una transición de aire de 95 ms. Ambos son originales y se generan con `work/crear_sonidos_ui.py`; su volumen queda por debajo de los efectos de combate y respeta el silencio. Se verificaron duración, selección del sonido y ganancia; la escucha final se realiza en escritorio.

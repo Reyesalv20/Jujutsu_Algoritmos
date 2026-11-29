@@ -1,5 +1,6 @@
 """Reglas provisionales del combate; no depende de la interfaz gráfica."""
 from knapsack import resolver_knapsack
+from juego.villanos import VILLANOS
 
 TECNICAS = [
     {"nombre": "Azul", "energia": 30, "danio": 50},
@@ -10,12 +11,21 @@ TECNICAS = [
 
 
 class Combate:
-    def __init__(self):
+    def __init__(self, villano=0):
+        self.indice_villano = villano
+        self.reiniciar()
+
+    @property
+    def villano(self):
+        return VILLANOS[self.indice_villano]
+
+    def cambiar_villano(self):
+        self.indice_villano = (self.indice_villano + 1) % len(VILLANOS)
         self.reiniciar()
 
     def reiniciar(self):
         self.vida = 100
-        self.enemigo = 300
+        self.enemigo = self.villano['vida']
         self.turno = 1
         self.elegidas = set()
         self.mensaje = "Selecciona técnicas o pide una sugerencia. Cada turno recuperas 100 de energía."
@@ -43,13 +53,13 @@ class Combate:
             return False
         self.enemigo = max(0, self.enemigo - danio)
         if self.enemigo == 0:
-            self.mensaje = "¡Victoria! Has exorcizado a la maldición. Reinicia para jugar otra vez."
+            self.mensaje = f"¡Victoria! Derrotaste a {self.villano['nombre']}. Reinicia o elige otro rival."
         else:
-            self.vida = max(0, self.vida - 25)
+            self.vida = max(0, self.vida - self.villano['danio'])
             if self.vida == 0:
                 self.mensaje = "Derrota. Reinicia y prueba otra combinación de técnicas."
             else:
                 self.turno += 1
-                self.mensaje = f"Infligiste {danio} de daño. La maldición respondió con 25. Energía recuperada."
+                self.mensaje = f"Infligiste {danio} de daño. {self.villano['nombre']} respondió con {self.villano['danio']}. Energía recuperada."
         self.elegidas.clear()
         return True

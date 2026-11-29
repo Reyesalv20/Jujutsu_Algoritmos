@@ -36,7 +36,8 @@ def efecto(nombre, duracion, inicio, fin, ruido=0):
     guardar(nombre,muestras)
 
 guardar('ambiente', ambiente())
-efecto('seleccion',.075,720,1100)
+from crear_sonidos_ui import generar
+generar()
 efecto('energia',.45,90,680,.08)
 efecto('impacto',.32,160,35,.4)
 efecto('victoria',.8,440,880)

@@ -7,8 +7,9 @@ import math
 import time
 from juego.audio import Audio
 from juego.efectos import perfil
+from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses
-from juego.animacion import poses_turno, duracion_turno, ATAQUE, DANIO
+from juego.animacion import poses_turno, duracion_turno, tiempo_visual, ATAQUE, DANIO
 from juego.combate import Combate, TECNICAS
 
 BG = '#09090f'
@@ -42,6 +43,12 @@ class Interfaz:
                     self.originales[nombre] = imagen.convert('RGBA')
         atlas_poses = self.recursos / 'anime_poses.png'
         self.poses = cargar_poses(atlas_poses) if atlas_poses.exists() else None
+        atlas_villanos = self.recursos / 'villanos_poses.png'
+        self.poses_villanos = cargar_poses(atlas_villanos, numero_filas=3) if atlas_villanos.exists() else None
+        archivo_fx = self.recursos / 'gojo_cinematica.png'
+        if archivo_fx.exists():
+            with Image.open(archivo_fx) as imagen:
+                self.originales['gojo_fx'] = imagen.convert('RGBA')
         self.combate = Combate()
         self.pantalla = 'inicio'
         self.personaje = 0
@@ -68,17 +75,20 @@ class Interfaz:
         self.reloj = time.monotonic()
         self.audio.actualizar()
         if self.animacion:
-            tiempo = self.reloj - self.animacion['inicio']
+            tiempo = self.reloj_turno()
             if tiempo > .45 and not self.animacion['impacto']:
                 self.audio.efecto(perfil(self.personaje)['id'] + '_impacto')
                 self.animacion['impacto'] = True
+            if self.animacion['contraataque'] and tiempo > 1.10 and not self.animacion.get('carga_enemiga'):
+                self.audio.efecto(self.combate.villano['id'] + '_carga')
+                self.animacion['carga_enemiga'] = True
             if self.animacion['contraataque'] and tiempo > 1.48 and not self.animacion['respuesta']:
-                self.audio.efecto('impacto')
+                self.audio.efecto(self.combate.villano['id'] + '_impacto')
                 self.animacion['respuesta'] = True
             if tiempo > duracion_turno(self.animacion['contraataque']):
                 self.animacion = None
-                if self.combate.terminado:
-                    self.audio.efecto('victoria' if self.combate.enemigo == 0 else 'derrota')
+        if self.pantalla == 'combate' and self.combate.terminado and not self.animacion:
+            self.mostrar_resultado()
         self.dibujar()
         self.ventana.after(50, self.actualizar)
 
@@ -150,8 +160,9 @@ class Interfaz:
             return
         for x1, y1, x2, y2, accion in reversed(self.acciones):
             if x1 <= evento.x <= x2 and y1 <= evento.y <= y2:
-                self.audio.efecto('seleccion')
+                panel_anterior = self.panel
                 accion()
+                self.audio.efecto('pestana' if self.panel != panel_anterior else 'seleccion')
                 self.dibujar()
                 break
 
@@ -168,6 +179,11 @@ class Interfaz:
         self.combate.reiniciar()
         self.pantalla = 'combate'
         self.audio.seleccionar_personaje(perfil(self.personaje)['id'])
+
+    def mostrar_resultado(self):
+        if self.combate.terminado and not self.animacion and self.pantalla == 'combate':
+            self.pantalla = 'resultado'
+            self.audio.efecto('victoria' if self.combate.enemigo == 0 else 'derrota')
 
     def cambiar_panel(self, nombre):
         self.panel = nombre
@@ -194,17 +210,21 @@ class Interfaz:
             indice_tecnica = next(i for i, tecnica in enumerate(TECNICAS) if tecnica['nombre'] == principal)
             etiqueta = perfil(self.personaje)['etiquetas'][indice_tecnica]
             self.animacion = {'inicio': time.monotonic(), 'impacto': False,
-                             'tecnica': etiqueta.upper(), 'danio': danio,
+                             'tecnica': etiqueta.upper(), 'danio': danio, 'cinematica': self.personaje == 0,
                              'contraataque': self.combate.enemigo > 0, 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
                              'turno_anterior': turno_anterior}
+
+    def reloj_turno(self):
+        return tiempo_visual(time.monotonic()-self.animacion['inicio'],
+                             self.animacion.get('cinematica', False))
 
     def figura(self, x, y, color, enemigo=False, indice=None):
         c = self.canvas
         indice = (3 if enemigo else self.personaje) if indice is None else indice
         alto = 250 if self.pantalla == 'combate' else 280
         if getattr(self, 'poses', None):
-            tiempo = time.monotonic()-self.animacion['inicio'] if self.animacion and self.pantalla == 'combate' else None
+            tiempo = self.reloj_turno() if self.animacion and self.pantalla == 'combate' else None
             estados = poses_turno(tiempo, self.animacion['contraataque'] if tiempo is not None else True)
             pose = estados[1 if enemigo else 0] if self.pantalla == 'combate' else 0
             if tiempo is not None:
@@ -215,7 +235,11 @@ class Interfaz:
             else:
                 y += math.sin(getattr(self, 'reloj', 0)*2.3+indice)*2
             nombre = f'pose_{indice}_{pose}'
-            self.originales[nombre] = self.poses[indice][pose]
+            if enemigo and getattr(self, 'poses_villanos', None):
+                nombre = f'villano_{self.combate.indice_villano}_{pose}'
+                self.originales[nombre] = self.poses_villanos[self.combate.indice_villano][pose]
+            else:
+                self.originales[nombre] = self.poses[indice][pose]
             if self.imagen(nombre, x-115, y-alto+90, 230, alto):
                 return
         if self.imagen('personajes', x-100, y-alto+90, 200, alto, celda=indice):
@@ -254,6 +278,8 @@ class Interfaz:
         c.create_line(28, 75, w-28, 75, fill='#602334')
         if self.pantalla == 'inicio':
             self.inicio(w)
+        elif self.pantalla == 'resultado':
+            self.resultado(w)
         else:
             self.batalla(w)
 
@@ -275,8 +301,45 @@ class Interfaz:
             self.acciones.append((x, 330, x+ancho, 667, lambda i=i: self.elegir(i)))
         self.boton(28, 689, 260, 48, 'COMENZAR EXORCISMO  →', self.comenzar, True)
         self.boton(306, 689, 190, 48, 'Cambiar intro', lambda: self.audio.seleccionar_intro(alternar=True))
+        rival = self.combate.villano
+        self.boton(514, 689, 250, 48, 'Rival: '+rival['nombre']+'  →', self.combate.cambiar_villano)
+        self.texto(790, 694, f"{rival['vida']} VIDA / {rival['danio']} DAÑO\n{rival['tema']}", 11, rival['color'])
         self.texto(28, 754, 'Demo académica · Efectos por personaje; costes y daño compartidos provisionalmente.', 10, MUTED)
         self.texto(28, 780, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
+
+    def resultado(self, w):
+        g = self.combate
+        victoria = g.enemigo == 0
+        color = TEAL if victoria else '#ff7185'
+        personaje = PERSONAJES[self.personaje][0]
+        rival = g.villano['nombre']
+        self.imagen('arena', 28, 92, w-56, 650, oscuro=True)
+        self.figura(143, 458, PERSONAJES[self.personaje][2])
+        self.figura(w-143, 458, g.villano['color'], enemigo=True)
+        self.texto(73, 567, personaje.upper(), 16, WHITE, True)
+        self.texto(w-205, 567, rival.upper(), 16, g.villano['color'], True)
+        x = w/2-300
+        self.caja(x, 185, 600, 425, '#15121f', color)
+        self.canvas.create_text(w/2, 220, text='COMBATE FINALIZADO',
+                               font=('Helvetica', 11, 'bold'), fill=color)
+        self.canvas.create_text(w/2, 274, text='VICTORIA' if victoria else 'DERROTA',
+                               font=('Helvetica', 44, 'bold'), fill=color)
+        razon = f'Derrotaste a {rival}: su vida llegó a 0.' if victoria else f'{rival} te derrotó: tu vida llegó a 0.'
+        self.canvas.create_text(w/2, 332, text=razon, width=530,
+                               font=('Helvetica', 15), fill=WHITE)
+        for i, (etiqueta, valor) in enumerate([
+            ('TU VIDA', f'{g.vida}/100'),
+            ('VIDA DEL RIVAL', f"{g.enemigo}/{g.villano['vida']}"),
+            ('TURNOS JUGADOS', str(g.turno)),
+        ]):
+            px = x+24+i*188
+            self.caja(px, 378, 176, 90, '#211c2d')
+            self.texto(px+12, 391, etiqueta, 10, MUTED, True)
+            self.texto(px+12, 418, valor, 23, WHITE, True)
+        self.boton(x+24, 505, 268, 48, 'Jugar de nuevo' if victoria else 'Reintentar', self.comenzar, True)
+        self.boton(x+308, 505, 268, 48, 'Elegir personaje y rival', self.volver)
+        self.canvas.create_text(w/2, 582, text='Una nueva partida restaura la vida de ambos combatientes.',
+                               font=('Helvetica', 10), fill=MUTED)
 
     def etiqueta_audio(self):
         if self.audio.estado.startswith(('No ', 'Audio no', 'Instala')):
@@ -296,7 +359,7 @@ class Interfaz:
         vida, enemigo, turno = g.vida, g.enemigo, g.turno
         mensaje = g.mensaje
         if self.animacion:
-            t = time.monotonic()-self.animacion['inicio']
+            t = self.reloj_turno()
             vida = self.animacion['vida_anterior'] if t < 1.48 else g.vida
             enemigo = self.animacion['enemigo_anterior'] if t < .45 else g.enemigo
             turno = self.animacion['turno_anterior']
@@ -304,16 +367,16 @@ class Interfaz:
         self.imagen('arena', 28, 92, w-56, 380)
         self.caja(28, 92, w-56, 70, '#15101c')
         self.texto(46, 103, nombre.upper(), 16, color, True)
-        self.texto(w-278, 103, 'MALDICIÓN · GRADO 1', 14, '#ff7482', True)
+        self.texto(w-278, 103, g.villano['nombre'].upper(), 16, g.villano['color'], True)
         self.barra(46, 139, 245, vida, 100, color)
-        self.barra(w-291, 139, 245, enemigo, 300, '#f3536d')
+        self.barra(w-291, 139, 245, enemigo, g.villano['vida'], g.villano['color'])
         self.texto(305, 137, f'{vida}/100', 10)
-        self.texto(w-352, 137, f'{enemigo}/300', 10)
+        self.texto(w-352, 137, f"{enemigo}/{g.villano['vida']}", 10)
         self.texto(w/2-50, 108, f'TURNO {turno:02d}', 13, WHITE, True)
         self.figura(w*.27, 350, color)
-        self.figura(w*.73, 350, '#ed506f', True)
+        self.figura(w*.73, 350, g.villano['color'], True)
         # Partículas y auras animadas, sin modificar las decisiones del algoritmo.
-        for px, tono in [(w*.27, color), (w*.73, '#ed506f')]:
+        for px, tono in [(w*.27, color), (w*.73, g.villano['color'])]:
             pulso=5*math.sin(getattr(self, 'reloj', 0)*3)
             self.canvas.create_oval(px-65-pulso, 417, px+65+pulso, 445, outline=tono, width=2)
             for i in range(9):
@@ -364,48 +427,71 @@ class Interfaz:
         self.texto(28, 717, 'Cada técnica se usa como máximo una vez por turno · Sugerencia aleatoria: no garantiza el óptimo.', 11, MUTED)
 
     def efecto_ataque(self, w):
-        t = max(0, time.monotonic()-self.animacion['inicio'])
-        c=self.canvas
-        x1=w*.27; x2=w*.73
-        contra = self.animacion['contraataque'] and t >= 1.12
-        if t >= .9 and not contra:
-            return
-        if contra:
-            t -= 1.12
-            x1, x2 = x2, x1
-        colores = {'PÚRPURA': ('#40205d', '#8143cd', '#ead1ff'),
-                   'AZUL': ('#17364e', '#318ceb', '#d0faff'),
-                   'ROJO': ('#591a31', '#eb3157', '#ffe4dc'),
-                   'GOLPE REFORZADO': ('#514025', '#e5af4d', '#fff6dc')}
-        oscuro, medio, claro = ('#591a31', '#eb3157', '#ffe4dc') if contra else colores.get(self.animacion['tecnica'], colores['PÚRPURA'])
-        if not contra and self.personaje == 0:
-            self.efecto_gojo(w, t)
-            return
-        if not contra and self.personaje in (1, 2):
-            self.efecto_tematico(w, t, self.personaje)
-            return
-        if t<.34:
-            radio=15+t*160
-            c.create_oval(x1-radio,310-radio,x1+radio,310+radio,outline=medio,width=5)
-            c.create_oval(x1-radio*.6,310-radio*.6,x1+radio*.6,310+radio*.6,outline=claro,width=3)
+        t = self.reloj_turno()
+        if self.animacion['contraataque'] and t >= 1.12:
+            self.efecto_villano(w, t-1.12)
+        elif t < .9:
+            if self.personaje == 0:
+                self.efecto_gojo(w, t)
+            else:
+                self.efecto_tematico(w, t, self.personaje)
+
+    def efecto_villano(self, w, t):
+        """Fuego, raíces y distorsión: tres contraataques visualmente distintos."""
+        c = self.canvas
+        rival = self.combate.villano
+        origen, objetivo = w*.73, w*.27
+        progreso = max(0, min(1, (t-.22)/.16))
+        x = origen + (objetivo-origen)*progreso
+        if rival['id'] == 'jogo':
+            if t < .28:
+                c.create_oval(origen-30,270,origen+30,330,fill='#ff7434',outline='#ffda78',width=3)
+            else:
+                for i in range(7):
+                    cx=x+i*12
+                    alto=35+12*math.sin(t*30+i)
+                    c.create_polygon(cx-20,340,cx-25,310,cx-9,310-alto,cx+5,305,
+                                     cx+20,280,cx+30,325,cx+15,340,fill='#f06428',outline='#ffb445',width=2)
+                c.create_oval(x-18,295,x+18,333,fill='#ffe8a1',outline='')
+            if t > .36:
+                for i in range(5):
+                    cx=objetivo-65+i*32
+                    alto=45+25*math.sin(i+t*13)**2
+                    c.create_polygon(cx-15,429,cx-18,395,cx-4,429-alto,cx+11,393,cx+18,429,
+                                     fill='#e5502b',outline='#ffb445',width=2)
+        elif rival['id'] == 'hanami':
+            for i in range(9):
+                cx=origen+(objetivo-origen)*progreso*i/8
+                c.create_line(cx+28,435,cx+8,415,cx-12,430,cx-33,408,fill='#41432c',width=12)
+                c.create_line(cx+28,435,cx+8,415,cx-12,430,cx-33,408,fill='#9dab69',width=3)
+            if t > .35:
+                for i in range(5):
+                    cx=objetivo-60+i*30
+                    alto=90+20*math.sin(i+t*10)
+                    c.create_polygon(cx-15,430,cx-4,430-alto,cx+11,385,cx+18,430,
+                                     fill='#475e3c',outline='#c4d99a',width=2)
         else:
-            destino=x1+(x2-x1)*min(1,(t-.34)/.2)
-            for grosor,tono in [(37,oscuro),(23,medio),(9,claro)]:
-                c.create_line(x1,310,destino,310,fill=tono,width=grosor)
-            radio=28+22*math.sin(t*25)
-            c.create_oval(destino-radio,310-radio,destino+radio,310+radio,outline='#f7dfff',width=4)
-            if t>.5:
-                for i in range(16):
-                    angulo=i*math.pi/8
-                    radio=(t-.5)*160
-                    px=x2+math.cos(angulo)*radio
-                    py=310+math.sin(angulo)*radio
-                    c.create_line(px,py,px+math.cos(angulo)*14,py+math.sin(angulo)*14,fill=claro,width=2)
-                self.texto(x2-25, 220-(t-.5)*60, f"−{25 if contra else self.animacion['danio']}", 30, '#fff1fa', True)
-        self.caja(w/2-180, 174, 360, 32, '#27132f')
-        self.texto(w/2-165, 180, 'CONTRAATAQUE' if contra else self.animacion['tecnica'], 16, '#ecceff', True)
-        if .34<t<.64:
-            c.move('all', math.sin(t*110)*5, math.cos(t*90)*3)
+            for i in range(4):
+                radio=18+i*10
+                c.create_oval(x-radio,310-radio*.65,x+radio,310+radio*.65,
+                              outline='#a9b1ff' if i%2 else '#634e91',width=3)
+            if t > .36:
+                # Contorno asimétrico alrededor del jugador, como una distorsión.
+                puntos=[]
+                for i in range(25):
+                    angulo=i*math.tau/24
+                    radio=52+13*math.sin(angulo*5+t*22)
+                    puntos.extend((objetivo+math.cos(angulo)*radio,325+math.sin(angulo)*radio*1.4))
+                c.create_line(*puntos,fill='#c3c5ff',width=3)
+                for i in range(5):
+                    cy=280+i*22
+                    c.create_line(objetivo-40,cy,objetivo+40,cy+10,fill='#75638d',width=2)
+        self.caja(w/2-215,174,430,32,'#251a23')
+        self.texto(w/2-200,180,rival['nombre'].upper()+' / '+rival['ataque'],13,rival['color'],True)
+        if t > .36:
+            self.texto(objetivo-25,225-(t-.36)*60,f"−{rival['danio']}",30,rival['color'],True)
+        if .36 < t < .56:
+            c.move('all',math.sin(t*100)*5,math.cos(t*80)*3)
 
     def efecto_gojo(self, w, t):
         """Orbes, convergencia y distorsión; separado del rayo de la maldición."""
@@ -481,8 +567,46 @@ class Interfaz:
                 py=y+math.sin(angulo)*radio*.8
                 c.create_line(px,py,px+math.cos(angulo)*12,py+math.sin(angulo)*12,fill=tono,width=2)
             self.texto(destino-25,210-progreso*35,f"−{self.animacion['danio']}",30,claro,True)
+        # Encuadre y energía durante la preparación, sin acercamiento del personaje.
+        c.create_rectangle(28, 163, w-28, 181, fill='#08070d', outline='')
+        c.create_rectangle(28, 450, w-28, 472, fill='#08070d', outline='')
+        if t < .32:
+            for i in range(12):
+                angulo=i*math.tau/12+t*16
+                r=95-t*160
+                px=origen+math.cos(angulo)*r
+                py=y+math.sin(angulo)*r*.7
+                c.create_line(px,py,px+math.cos(angulo)*20,py+math.sin(angulo)*20,fill=tono,width=2)
+            if tecnica == 'PÚRPURA':
+                self.imagen('gojo_fx', origen-84, y-80, 168, 160, celda=0)
+        elif tecnica == 'PÚRPURA':
+            if t < .45:
+                avance=(t-.32)/.13
+                centro=origen+(destino-origen)*avance
+                self.imagen('gojo_fx', centro-95, y-95, 190, 190, celda=1)
+                for i in range(9):
+                    px=centro-30-i*22
+                    c.create_line(px, 270+i*9, px-16, 268+i*9, fill='#b4a0ff', width=2)
+            else:
+                progreso=min(1,(t-.45)/.45)
+                frame=2 if progreso < .62 else 3
+                tam=225+progreso*55
+                self.imagen('gojo_fx', destino-tam/2, y-tam/2, tam, tam, celda=frame)
+                # Fragmentos del suelo y líneas de ruptura del espacio.
+                for i in range(12):
+                    angulo=i*math.tau/12
+                    radio=45+progreso*110
+                    px=destino+math.cos(angulo)*radio
+                    py=y+math.sin(angulo)*radio*.8
+                    c.create_polygon(px-5,py-3,px+7,py-8,px+10,py+4,px,py+8,
+                                     fill='#241c35',outline='#ba94e9',width=1)
+                c.create_line(destino-100,395,destino-55,404,destino-30,393,
+                              destino,414,destino+40,398,destino+80,408,
+                              fill='#bfa7f3',width=2)
+                if progreso < .12:
+                    c.create_rectangle(29,182,w-29,449,fill='#f0dfff',outline='',stipple='gray50')
         self.caja(w/2-180,174,360,32,'#21162f')
-        self.texto(w/2-165,180,'GOJO / '+tecnica,16,claro,True)
+        self.texto(w/2-165,180,'TÉCNICA IMAGINARIA / PÚRPURA' if tecnica == 'PÚRPURA' else 'GOJO / '+tecnica,16,claro,True)
         if .45<t<.65:
             c.move('all',math.sin(t*110)*5,math.cos(t*90)*3)
 

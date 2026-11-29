@@ -20,3 +20,15 @@ def poses_turno(tiempo, contraataque=True):
 
 def duracion_turno(contraataque):
     return 2.05 if contraataque else 1.15
+
+
+def tiempo_visual(transcurrido, cinematica=False):
+    """Alarga solo la fase de Gojo y conserva el ritmo del contraataque."""
+    transcurrido = max(0, transcurrido)
+    if not cinematica:
+        return transcurrido
+    limite = 1.12
+    factor = 2.2
+    if transcurrido < limite*factor:
+        return transcurrido/factor
+    return limite + transcurrido-limite*factor

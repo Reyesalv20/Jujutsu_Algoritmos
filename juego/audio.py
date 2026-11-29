@@ -127,10 +127,12 @@ class Audio:
         try:
             if self.mixer:
                 sonido = self.mixer.Sound(str(archivo))
-                sonido.set_volume(min(1, self.volumen + 0.15))
+                ganancia = self.volumen*.45 if nombre in ('seleccion', 'pestana') else min(1, self.volumen + .15)
+                sonido.set_volume(ganancia)
                 sonido.play()
             elif self.afplay and len(self.efectos) < 4:
-                self.efectos.append(subprocess.Popen([self.afplay, '-v', str(self.volumen), str(archivo)],
+                ganancia = self.volumen*.45 if nombre in ('seleccion', 'pestana') else self.volumen
+                self.efectos.append(subprocess.Popen([self.afplay, '-v', str(ganancia), str(archivo)],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
         except Exception:
             self.estado = 'No se pudo reproducir un efecto'
