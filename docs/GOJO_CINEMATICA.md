@@ -1,0 +1,11 @@
+# Cinemática de Gojo
+
+Se mantiene al personaje en su tamaño habitual y se añaden cuatro capas ilustradas para la fusión de Azul y Rojo, la esfera Púrpura, la ruptura de impacto y la disipación. El efecto incluye encuadre, destello breve, partículas, fragmentos y distorsión. Las otras técnicas conservan sus colores y efectos propios.
+
+`juego/animacion.py` alarga únicamente la fase del jugador cuando se selecciona Gojo. El impacto, las poses, la barra de vida y el sonido usan el mismo reloj visual. La respuesta enemiga conserva su velocidad normal. El turno completo pasa a aproximadamente 3,4 segundos si hay contraataque. No se modificaron daños ni Knapsack.
+
+Recurso nuevo: `assets/gojo_cinematica.png`, atlas de cuatro efectos con transparencia, generado con ImageGen integrada. El código y los tiempos se comprobaron; el GIF se renderizó para revisar la secuencia. La fluidez y el sonido de la ventana real siguen pendientes de verificar en escritorio.
+
+## Prompt final
+
+Use case: stylized-concept. Asset type: transparent VFX sprite sheet for anime game special attack. Wide horizontal sheet EXACTLY FOUR equally sized cells in one row with generous empty transparent gutters, no borders. Cell1: two distinct luminous energy orbs, one electric blue and one crimson red, spiraling together with elegant lightning filaments. Cell2: a condensed huge brilliant violet sphere with dark purple core, blue/red swirling double-helix energy ribbons and intense white-violet corona, anime spatial distortion. Cell3: a violent purple spatial rupture impact, jagged radial lightning, exploding shards and high-energy violet-white rings, brightest center, dark purple outer edges. Cell4: dissipating violet shockwave with black-purple floating stone fragments and wisps of blue and red. Each effect fully inside its equal quarter, all cropped to transparent background, no square opaque patches. High end hand drawn anime battle VFX, intense luminous bloom, layered energy textures, crisp dramatic ink accents and particle detail, Jujutsu Kaisen Hollow Purple inspired. NO characters, NO text, NO UI, NO scenery, NO gray checkerboard, NO solid background. Four standalone VFX frames aligned in one horizontal row.
