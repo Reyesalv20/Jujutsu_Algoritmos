@@ -1,7 +1,7 @@
-"""Coloreado de grafos: backtracking exacto y greedy heurístico.
+"""Coloreado de grafos con backtracking exacto.
 
 El grafo es un diccionario de vecinos no dirigido: {zona: [vecinos]}.
-Los colores son enteros 1..k. Sin efectos al importar: los ejemplos van bajo __main__.
+Los colores son enteros 1..k. Sin efectos al importar: el ejemplo va bajo __main__.
 """
 
 
@@ -22,38 +22,6 @@ def validar_grafo(grafo):
 def _validar_k(k):
     if not isinstance(k, int) or k < 0:
         raise ValueError("El número de colores debe ser un entero no negativo.")
-
-
-def verificar(grafo, coloracion, k):
-    """True si la coloración usa colores 1..k para todos los vértices y no repite color en aristas."""
-    if coloracion is None:
-        return False
-    for nodo in grafo:
-        color = coloracion.get(nodo)
-        if not isinstance(color, int) or not 1 <= color <= k:
-            return False
-    for nodo, vecinos in grafo.items():
-        for vecino in vecinos:
-            if coloracion[nodo] == coloracion[vecino]:
-                return False
-    return True
-
-
-def greedy(grafo, k):
-    """Heurística: colorea en orden de visita con el primer color libre.
-
-    Puede devolver None aunque el grafo sea coloreable con k colores.
-    """
-    validar_grafo(grafo)
-    _validar_k(k)
-    coloracion = {}
-    for nodo, vecinos in grafo.items():
-        usados = {coloracion[vecino] for vecino in vecinos if vecino in coloracion}
-        disponibles = [color for color in range(1, k + 1) if color not in usados]
-        if not disponibles:
-            return None
-        coloracion[nodo] = disponibles[0]
-    return coloracion
 
 
 def backtracking(grafo, k):
@@ -111,5 +79,3 @@ if __name__ == "__main__":
     }
     coloracion, cantidad = resolver_coloreado(grafo)
     print(coloracion, cantidad)
-    print(verificar(grafo, coloracion, cantidad))
-    print("Greedy con 2 colores:", greedy(grafo, 2))

@@ -4,8 +4,7 @@ import itertools
 import random
 import unittest
 
-from graph_coloring import (backtracking, greedy, resolver_coloreado,
-                            validar_grafo, verificar)
+from graph_coloring import backtracking, resolver_coloreado, validar_grafo
 
 
 def arista(grafo, a, b):
@@ -13,6 +12,21 @@ def arista(grafo, a, b):
     grafo.setdefault(a, []).append(b)
     grafo.setdefault(b, []).append(a)
     return grafo
+
+
+def verificar(grafo, coloracion, k):
+    """True si la coloración usa colores 1..k para todos los vértices y no repite color en aristas."""
+    if coloracion is None:
+        return False
+    for nodo in grafo:
+        color = coloracion.get(nodo)
+        if not isinstance(color, int) or not 1 <= color <= k:
+            return False
+    for nodo, vecinos in grafo.items():
+        for vecino in vecinos:
+            if coloracion[nodo] == coloracion[vecino]:
+                return False
+    return True
 
 
 def minimo_por_fuerza_bruta(grafo):
@@ -90,38 +104,6 @@ class BacktrackingTest(unittest.TestCase):
         grafo = arista({"A": [], "B": []}, "A", "B")
         coloracion = backtracking(grafo, 2)
         self.assertTrue(verificar(grafo, coloracion, 2))
-
-
-class GreedyTest(unittest.TestCase):
-    def test_triangulo_con_dos_colores_devuelve_none(self):
-        grafo = arista(arista(arista({"A": [], "B": [], "C": []}, "A", "B"), "B", "C"), "A", "C")
-        self.assertIsNone(greedy(grafo, 2))
-
-    def test_si_responde_la_coloracion_es_valida(self):
-        grafo = arista(arista({"A": [], "B": [], "C": []}, "A", "B"), "B", "C")
-        coloracion = greedy(grafo, 3)
-        self.assertTrue(verificar(grafo, coloracion, 3))
-
-
-class VerificarTest(unittest.TestCase):
-    def setUp(self):
-        self.grafo = arista({"A": [], "B": []}, "A", "B")
-
-    def test_acepta_coloracion_valida(self):
-        self.assertTrue(verificar(self.grafo, {"A": 1, "B": 2}, 2))
-
-    def test_rechaza_arista_con_mismo_color(self):
-        self.assertFalse(verificar(self.grafo, {"A": 1, "B": 1}, 2))
-
-    def test_rechaza_color_fuera_de_rango(self):
-        self.assertFalse(verificar(self.grafo, {"A": 1, "B": 3}, 2))
-        self.assertFalse(verificar(self.grafo, {"A": 0, "B": 1}, 2))
-
-    def test_rechaza_coloracion_incompleta(self):
-        self.assertFalse(verificar(self.grafo, {"A": 1}, 2))
-
-    def test_rechaza_none(self):
-        self.assertFalse(verificar(self.grafo, None, 2))
 
 
 class ValidacionTest(unittest.TestCase):
