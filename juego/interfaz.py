@@ -11,6 +11,7 @@ from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses
 from juego.animacion import poses_turno, duracion_turno, tiempo_visual, ATAQUE, DANIO
 from juego.combate import Combate, TECNICAS
+from graph_coloring import resolver_coloreado
 
 BG = '#09090f'
 PANEL = '#17151e'
@@ -21,6 +22,9 @@ TEAL = '#69dfcb'
 PERSONAJES = [('Gojo', 'Control de energía', PURPLE),
               ('Sukuna', 'Expansión de dominio', '#ff8f98'),
               ('Megumi', 'Invocaciones y conflictos', TEAL)]
+# Escenario de Graph Coloring: cada zona es un vértice y cada arista es un conflicto de energía.
+GRAFO_ZONAS = {"A": {"B"}, "B": {"A", "C"}, "C": {"B", "D"}, "D": {"C", "E"}, "E": {"D"}}
+COLORES_ZONA = ['#86b9ff', '#ff6578', '#e5b87c', '#c196ff', '#69dfcb']
 
 
 class Interfaz:
@@ -50,6 +54,7 @@ class Interfaz:
             with Image.open(archivo_fx) as imagen:
                 self.originales['gojo_fx'] = imagen.convert('RGBA')
         self.combate = Combate()
+        self.coloreado = resolver_coloreado(GRAFO_ZONAS)
         self.pantalla = 'inicio'
         self.personaje = 0
         self.panel = 'Knapsack'
@@ -394,11 +399,13 @@ class Interfaz:
         self.boton(w-160, 521, 132, 34, 'Reiniciar', g.reiniciar)
         if self.panel == 'Knapsack':
             self.panel_tecnicas(w)
+        elif self.panel == 'Graph Coloring':
+            self.caja(28, 572, w-56, 171)
+            self.panel_coloreado(w)
         else:
             self.caja(28, 572, w-56, 171)
-            titulo = 'COBERTURA DEL DOMINIO' if self.panel == 'Set Cover' else 'CONFLICTOS DE ENERGÍA'
-            self.texto(48, 588, titulo, 17, WHITE, True)
-            self.zonas(90, 662, w-220, self.panel == 'Graph Coloring')
+            self.texto(48, 588, 'COBERTURA DEL DOMINIO', 17, WHITE, True)
+            self.zonas(90, 662, w-220)
             self.texto(48, 714, 'Escenario ilustrativo. Pendiente de conectar el algoritmo del equipo.', 11, MUTED)
         self.texto(28, 773, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
@@ -648,11 +655,29 @@ class Interfaz:
         if .34<t<.64:
             c.move('all',math.sin(t*110)*5,math.cos(t*90)*3)
 
-    def zonas(self, x, y, ancho, grafo):
+    def zonas(self, x, y, ancho):
         posiciones = [(x+i*(ancho/5), y+(12 if i%2 else 0)) for i in range(5)]
-        if grafo:
-            for i in range(4):
-                self.canvas.create_line(*posiciones[i], *posiciones[i+1], fill='#63758d', width=2)
         for i, (px, py) in enumerate(posiciones):
             self.canvas.create_oval(px-16,py-16,px+16,py+16,fill='#25364b',outline=TEAL)
             self.canvas.create_text(px,py,text=chr(65+i),fill=WHITE,font=('Helvetica',11,'bold'))
+
+    def panel_coloreado(self, w):
+        coloracion, cantidad = self.coloreado
+        conflictos = [(a, b) for a in GRAFO_ZONAS for b in GRAFO_ZONAS[a]
+                      if a < b and coloracion[a] == coloracion[b]]
+        self.texto(48, 588, 'CONFLICTOS DE ENERGÍA', 17, WHITE, True)
+        self.zonas_coloreadas(90, 662, w-220, coloracion)
+        estado = 'sin conflictos' if not conflictos else f'{len(conflictos)} conflicto(s)'
+        self.texto(48, 714, f'{cantidad} colores · mínimo exacto · {estado}', 11, MUTED)
+
+    def zonas_coloreadas(self, x, y, ancho, coloracion):
+        posiciones = {nodo: (x+i*(ancho/5), y+(12 if i%2 else 0)) for i, nodo in enumerate(GRAFO_ZONAS)}
+        for nodo, vecinos in GRAFO_ZONAS.items():
+            for vecino in vecinos:
+                if nodo < vecino:
+                    (x1, y1), (x2, y2) = posiciones[nodo], posiciones[vecino]
+                    self.canvas.create_line(x1, y1, x2, y2, fill='#63758d', width=2)
+        for nodo, (px, py) in posiciones.items():
+            color = COLORES_ZONA[(coloracion[nodo]-1) % len(COLORES_ZONA)]
+            self.canvas.create_oval(px-16,py-16,px+16,py+16,fill=color,outline=WHITE)
+            self.canvas.create_text(px,py,text=nodo,fill=BG,font=('Helvetica',11,'bold'))
