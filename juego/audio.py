@@ -137,6 +137,16 @@ class Audio:
         except Exception:
             self.estado = 'No se pudo reproducir un efecto'
 
+    def detener_efectos(self):
+        """Interrumpe la expansión omitida sin apagar la música."""
+        if self.mixer:
+            self.mixer.stop()
+        for proceso in self.efectos:
+            if proceso.poll() is None:
+                proceso.terminate()
+            proceso.wait()
+        self.efectos.clear()
+
     def alternar_silencio(self):
         estaba_activa = self.musica_activa
         self.silenciado = not self.silenciado

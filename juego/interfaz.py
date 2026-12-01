@@ -11,7 +11,10 @@ from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses
 from juego.animacion import poses_turno, duracion_turno, tiempo_visual, ATAQUE, DANIO
 from juego.combate import Combate, TECNICAS
-from graph_coloring import resolver_coloreado
+from juego.coloreado import ColoreadoVisual
+from juego.dominios import DOMINIOS, DURACION_DOMINIO, dibujar_dominio
+from juego.suelo_dominio import dibujar_zonas
+from juego.dominio_combate import REFUERZO_PORCENTAJE
 
 BG = '#09090f'
 PANEL = '#17151e'
@@ -22,8 +25,6 @@ TEAL = '#69dfcb'
 PERSONAJES = [('Gojo', 'Control de energía', PURPLE),
               ('Sukuna', 'Expansión de dominio', '#ff8f98'),
               ('Megumi', 'Invocaciones y conflictos', TEAL)]
-# Escenario de Graph Coloring: cada zona es un vértice y cada arista es un conflicto de energía.
-GRAFO_ZONAS = {"A": {"B"}, "B": {"A", "C"}, "C": {"B", "D"}, "D": {"C", "E"}, "E": {"D"}}
 COLORES_ZONA = ['#86b9ff', '#ff6578', '#e5b87c', '#c196ff', '#69dfcb']
 
 
@@ -53,8 +54,13 @@ class Interfaz:
         if archivo_fx.exists():
             with Image.open(archivo_fx) as imagen:
                 self.originales['gojo_fx'] = imagen.convert('RGBA')
+        for dominio in DOMINIOS:
+            ruta = self.recursos / 'dominios' / (dominio['id']+'.png')
+            if ruta.exists():
+                with Image.open(ruta) as imagen:
+                    self.originales['dominio_'+dominio['id']] = imagen.convert('RGBA')
         self.combate = Combate()
-        self.coloreado = resolver_coloreado(GRAFO_ZONAS)
+        self.grafo_ui = ColoreadoVisual()
         self.pantalla = 'inicio'
         self.personaje = 0
         self.panel = 'Knapsack'
@@ -63,6 +69,8 @@ class Interfaz:
         self.audio = Audio()
         self.audio.reproducir_musica()
         self.animacion = None
+        self.dominio = None
+        self.dominio_activo = None
         self.reloj = 0
         self.canvas.bind('<Configure>', lambda e: self.dibujar())
         self.canvas.bind('<Button-1>', self.click)
@@ -70,7 +78,7 @@ class Interfaz:
         ventana.bind('<Escape>', lambda e: self.volver())
         ventana.protocol('WM_DELETE_WINDOW', self.cerrar)
         self.dibujar()
-        self.ventana.after(50, self.actualizar)
+        self.ventana.after(33, self.actualizar)
 
     def cerrar(self):
         self.audio.cerrar()
@@ -79,6 +87,8 @@ class Interfaz:
     def actualizar(self):
         self.reloj = time.monotonic()
         self.audio.actualizar()
+        if self.dominio is not None and self.reloj-self.dominio >= DURACION_DOMINIO:
+            self.finalizar_dominio()
         if self.animacion:
             tiempo = self.reloj_turno()
             if tiempo > .45 and not self.animacion['impacto']:
@@ -95,7 +105,7 @@ class Interfaz:
         if self.pantalla == 'combate' and self.combate.terminado and not self.animacion:
             self.mostrar_resultado()
         self.dibujar()
-        self.ventana.after(50, self.actualizar)
+        self.ventana.after(33, self.actualizar)
 
     def musica(self):
         if self.audio.musica_activa:
@@ -172,6 +182,9 @@ class Interfaz:
                 break
 
     def volver(self):
+        if self.dominio is not None:
+            self.audio.detener_efectos()
+        self.dominio = None
         self.animacion = None
         self.pantalla = 'inicio'
         self.audio.seleccionar_intro()
@@ -181,6 +194,9 @@ class Interfaz:
         self.personaje = indice
 
     def comenzar(self):
+        self.dominio = None
+        self.dominio_activo = None
+        self.panel = 'Knapsack'
         self.combate.reiniciar()
         self.pantalla = 'combate'
         self.audio.seleccionar_personaje(perfil(self.personaje)['id'])
@@ -192,6 +208,24 @@ class Interfaz:
 
     def cambiar_panel(self, nombre):
         self.panel = nombre
+        if nombre == 'Graph Coloring':
+            self.panel = 'Knapsack'
+            self.desplegar_dominio()
+
+    def desplegar_dominio(self):
+        if self.animacion or self.combate.terminado or self.combate.dominio.activo or self.dominio is not None:
+            return
+        self.combate.dominio.organizar()
+        self.dominio = time.monotonic()
+        self.audio.efecto(DOMINIOS[self.personaje]['id']+'_dominio')
+
+    def finalizar_dominio(self):
+        if self.dominio is not None:
+            self.audio.detener_efectos()
+            self.combate.dominio.activar()
+            self.dominio_activo = self.personaje
+            self.dominio = None
+            self.panel = 'Knapsack'
 
     def alternar(self, nombre):
         if self.combate.terminado:
@@ -202,7 +236,7 @@ class Interfaz:
             self.combate.elegidas.add(nombre)
 
     def atacar(self):
-        if self.animacion:
+        if self.animacion or self.dominio is not None:
             return
         nombres = set(self.combate.elegidas)
         _, danio = self.combate.totales()
@@ -215,13 +249,15 @@ class Interfaz:
             indice_tecnica = next(i for i, tecnica in enumerate(TECNICAS) if tecnica['nombre'] == principal)
             etiqueta = perfil(self.personaje)['etiquetas'][indice_tecnica]
             self.animacion = {'inicio': time.monotonic(), 'impacto': False,
-                             'tecnica': etiqueta.upper(), 'danio': danio, 'cinematica': self.personaje == 0,
+                             'tecnica': etiqueta.upper(), 'danio': self.combate.ultimo_danio,
+                             'propagacion': self.combate.dominio.propagacion,
+                             'cinematica': self.personaje == 0,
                              'contraataque': self.combate.enemigo > 0, 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
                              'turno_anterior': turno_anterior}
 
     def reloj_turno(self):
-        return tiempo_visual(time.monotonic()-self.animacion['inicio'],
+        return tiempo_visual(time.monotonic()-self.animacion['inicio']-self.animacion.get('propagacion', 0),
                              self.animacion.get('cinematica', False))
 
     def figura(self, x, y, color, enemigo=False, indice=None):
@@ -230,6 +266,8 @@ class Interfaz:
         alto = 250 if self.pantalla == 'combate' else 280
         if getattr(self, 'poses', None):
             tiempo = self.reloj_turno() if self.animacion and self.pantalla == 'combate' else None
+            if tiempo is not None and self.en_propagacion():
+                tiempo = .2
             estados = poses_turno(tiempo, self.animacion['contraataque'] if tiempo is not None else True)
             pose = estados[1 if enemigo else 0] if self.pantalla == 'combate' else 0
             if tiempo is not None:
@@ -281,8 +319,12 @@ class Interfaz:
         self.boton(w-276, 23, 110, 32, f'Volumen {int(self.audio.volumen*100)}%', self.audio.cambiar_volumen)
         self.boton(w-158, 23, 130, 32, 'Cargar canción', self.cargar_musica)
         c.create_line(28, 75, w-28, 75, fill='#602334')
-        if self.pantalla == 'inicio':
+        if self.dominio is not None:
+            dibujar_dominio(self, w, max(0,time.monotonic()-self.dominio))
+        elif self.pantalla == 'inicio':
             self.inicio(w)
+        elif self.pantalla == 'practica':
+            self.editor_coloreado(w)
         elif self.pantalla == 'resultado':
             self.resultado(w)
         else:
@@ -309,7 +351,8 @@ class Interfaz:
         rival = self.combate.villano
         self.boton(514, 689, 250, 48, 'Rival: '+rival['nombre']+'  →', self.combate.cambiar_villano)
         self.texto(790, 694, f"{rival['vida']} VIDA / {rival['danio']} DAÑO\n{rival['tema']}", 11, rival['color'])
-        self.texto(28, 754, 'Demo académica · Efectos por personaje; costes y daño compartidos provisionalmente.', 10, MUTED)
+        self.boton(w-278, 750, 250, 28, 'Práctica de Graph Coloring', self.abrir_practica)
+        self.texto(28, 754, 'Demo académica · Prepara el dominio mientras combates.', 10, MUTED)
         self.texto(28, 780, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def resultado(self, w):
@@ -369,7 +412,11 @@ class Interfaz:
             enemigo = self.animacion['enemigo_anterior'] if t < .45 else g.enemigo
             turno = self.animacion['turno_anterior']
             mensaje = 'La maldición contraataca…' if t >= 1.1 and self.animacion['contraataque'] else 'Liberando técnica…'
-        self.imagen('arena', 28, 92, w-56, 380)
+            if self.en_propagacion():
+                mensaje = 'La energía recorre las zonas… preparando impacto reforzado.'
+        fondo = 'dominio_'+DOMINIOS[self.personaje]['id'] if self.dominio_activo == self.personaje else 'arena'
+        self.imagen(fondo, 28, 92, w-56, 380)
+        self.zonas_combate(w)
         self.caja(28, 92, w-56, 70, '#15101c')
         self.texto(46, 103, nombre.upper(), 16, color, True)
         self.texto(w-278, 103, g.villano['nombre'].upper(), 16, g.villano['color'], True)
@@ -388,26 +435,25 @@ class Interfaz:
                 fase=(getattr(self, 'reloj', 0)*30+i*25)%200
                 dx=math.sin(i*2.4+fase/40)*65
                 self.canvas.create_oval(px+dx, 430-fase, px+dx+3, 433-fase, fill=tono, outline='')
-        if self.animacion:
+        if self.animacion and not self.en_propagacion():
             self.efecto_ataque(w)
         self.caja(28, 472, w-56, 35, '#1d1320')
         self.texto(43, 481, mensaje, 10, WHITE, width=int(w-90))
         for i, panel in enumerate(['Knapsack', 'Set Cover', 'Graph Coloring']):
-            self.boton(28+i*180, 521, 171, 34, panel,
-                       lambda p=panel: self.cambiar_panel(p), self.panel == panel)
+            self.boton(28+i*180, 521, 171, 34, ('Dominio activo' if g.dominio.activo else 'Expandir dominio') if panel=='Graph Coloring' else panel,
+                       lambda p=panel: self.cambiar_panel(p), self.panel == panel,
+                       habilitado=not (panel=='Graph Coloring' and g.dominio.activo))
         self.boton(w-300, 521, 130, 34, 'Otro personaje', self.volver)
-        self.boton(w-160, 521, 132, 34, 'Reiniciar', g.reiniciar)
+        self.boton(w-160, 521, 132, 34, 'Reiniciar', self.comenzar)
         if self.panel == 'Knapsack':
             self.panel_tecnicas(w)
-        elif self.panel == 'Graph Coloring':
-            self.caja(28, 572, w-56, 171)
-            self.panel_coloreado(w)
         else:
             self.caja(28, 572, w-56, 171)
             self.texto(48, 588, 'COBERTURA DEL DOMINIO', 17, WHITE, True)
             self.zonas(90, 662, w-220)
             self.texto(48, 714, 'Escenario ilustrativo. Pendiente de conectar el algoritmo del equipo.', 11, MUTED)
-        self.texto(28, 773, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
+        self.controles_dominio(w)
+        self.texto(28, 795, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def panel_tecnicas(self, w):
         g=self.combate
@@ -425,7 +471,7 @@ class Interfaz:
                 self.acciones.append((x,573,x+ancho,694,lambda n=tecnica['nombre']: self.alternar(n)))
         x=w-278
         energia,danio=g.totales()
-        self.texto(x, 577, f'ENERGÍA {energia}/100 · DAÑO {danio}', 11,
+        self.texto(x, 577, f'ENERGÍA {energia}/100 · DAÑO {g.dominio.reforzar(danio)}', 11,
                    '#ff6578' if energia>100 else TEAL, True)
         listo=not g.terminado and not self.animacion
         self.boton(x, 607, 250, 36, 'Sugerir con Knapsack', g.sugerir, habilitado=listo)
@@ -661,23 +707,87 @@ class Interfaz:
             self.canvas.create_oval(px-16,py-16,px+16,py+16,fill='#25364b',outline=TEAL)
             self.canvas.create_text(px,py,text=chr(65+i),fill=WHITE,font=('Helvetica',11,'bold'))
 
-    def panel_coloreado(self, w):
-        coloracion, cantidad = self.coloreado
-        conflictos = [(a, b) for a in GRAFO_ZONAS for b in GRAFO_ZONAS[a]
-                      if a < b and coloracion[a] == coloracion[b]]
-        self.texto(48, 588, 'CONFLICTOS DE ENERGÍA', 17, WHITE, True)
-        self.zonas_coloreadas(90, 662, w-220, coloracion)
-        estado = 'sin conflictos' if not conflictos else f'{len(conflictos)} conflicto(s)'
-        self.texto(48, 714, f'{cantidad} colores · mínimo exacto · {estado}', 11, MUTED)
+    def editor_coloreado(self, w):
+        estado = self.grafo_ui
+        dominio = DOMINIOS[self.personaje]
+        self.texto(28, 96, 'PRÁCTICA · GRAPH COLORING', 22, dominio['color'], True)
+        self.texto(28, 132, 'Las zonas conectadas deben usar energías distintas. Encuentra el mínimo de colores.', 12, MUTED)
+        self.boton(w-260, 96, 232, 38, '← Volver al menú', self.volver)
+        derecha = w-338
+        self.caja(28, 167, derecha-44, 468, '#121421', '#40324f')
+        recurso = 'dominio_'+dominio['id'] if self.dominio_activo == self.personaje else 'arena'
+        self.imagen(recurso, 29, 168, derecha-46, 466, oscuro=True)
+        self.texto(48, 184, 'MAPA DE ZONAS · '+estado.nombre.upper(), 11, TEAL, True)
+        self.texto(48, 210, f'{len(estado.grafo)} zonas / {len(estado.aristas)} conexiones', 11, MUTED)
+        centro_x = (28+derecha-16)/2
+        centro_y = 427
+        radio = min(155, (derecha-90)/2)
+        posiciones = {}
+        for i,nodo in enumerate(estado.grafo):
+            angulo = -math.pi/2+i*math.tau/len(estado.grafo)
+            posiciones[nodo] = (centro_x+radio*math.cos(angulo), centro_y+radio*math.sin(angulo))
+        visibles = estado.visibles
+        for a,b in estado.aristas:
+            x1,y1 = posiciones[a]; x2,y2 = posiciones[b]
+            conflicto = (a,b) in estado.conflictos
+            self.canvas.create_line(x1,y1,x2,y2,fill='#ff6578' if conflicto else '#7c759a',width=3)
+        for nodo,(x,y) in posiciones.items():
+            color_id = visibles.get(nodo)
+            color = COLORES_ZONA[color_id-1] if color_id else '#272436'
+            seleccionado = estado.seleccion == nodo
+            if seleccionado:
+                self.canvas.create_oval(x-39,y-39,x+39,y+39,outline=TEAL,width=2)
+            self.canvas.create_oval(x-30,y-30,x+30,y+30,fill=color,outline=TEAL if seleccionado else WHITE,width=2)
+            self.canvas.create_text(x,y,text=nodo,fill=BG if color_id else WHITE,font=('Helvetica',18,'bold'))
+            if color_id:
+                self.texto(x-28,y+38,'Energía '+str(color_id),10,color,True)
+            self.acciones.append((x-30,y-30,x+30,y+30,lambda n=nodo: estado.tocar(n)))
+        self.caja(derecha,167,310,468,PANEL,'#40324f')
+        self.texto(derecha+16,184,'CONFIGURA EL DOMINIO',13,WHITE,True)
+        for i,nombre in enumerate(['Camino','Triángulo','Ciclo','Completo']):
+            x=derecha+16+(i%2)*143; y=218+(i//2)*42
+            self.boton(x,y,135,34,nombre,lambda n=nombre: estado.cargar(n),estado.nombre==nombre)
+        self.boton(derecha+16,316,278,42,'Resolver con backtracking',estado.resolver,True)
+        resuelto=estado.cantidad is not None
+        self.boton(derecha+16,372,278,34,'Iniciar recorrido por zonas',estado.iniciar_pasos,habilitado=resuelto)
+        self.boton(derecha+16,415,135,34,'Siguiente zona',estado.siguiente,habilitado=resuelto and estado.paso<len(estado.grafo))
+        self.boton(derecha+159,415,135,34,'Ver solución',estado.mostrar_todo,habilitado=resuelto)
+        cantidad = str(estado.cantidad) if resuelto else '—'
+        self.texto(derecha+16,473,'COLORES MÍNIMOS  '+cantidad,13,TEAL,True)
+        self.texto(derecha+16,506,f'Zonas coloreadas: {estado.paso}/{len(estado.grafo)}',12,WHITE)
+        tiempo=f'{estado.tiempo_ms:.3f} ms' if resuelto else 'Sin ejecutar'
+        self.texto(derecha+16,535,'Tiempo del algoritmo: '+tiempo,11,MUTED)
+        validacion = 'Sin conflictos' if resuelto and not estado.conflictos else 'Pendiente de resolver'
+        if resuelto and estado.paso<len(estado.grafo):
+            validacion = 'Recorrido parcial: sin conflictos'
+        self.texto(derecha+16,564,validacion,11,TEAL if resuelto else MUTED,True)
+        self.texto(derecha+16,595,'Exacto · escenarios pequeños (3–5 zonas)',10,MUTED)
+        self.texto(28,652,estado.mensaje,12,'#ff7586' if estado.error else WHITE,width=int(w-56))
+        if resuelto:
+            for i in range(estado.cantidad):
+                x=28+i*155
+                self.caja(x,700,14,14,COLORES_ZONA[i])
+                self.texto(x+22,699,'Energía '+str(i+1),11,MUTED)
 
-    def zonas_coloreadas(self, x, y, ancho, coloracion):
-        posiciones = {nodo: (x+i*(ancho/5), y+(12 if i%2 else 0)) for i, nodo in enumerate(GRAFO_ZONAS)}
-        for nodo, vecinos in GRAFO_ZONAS.items():
-            for vecino in vecinos:
-                if nodo < vecino:
-                    (x1, y1), (x2, y2) = posiciones[nodo], posiciones[vecino]
-                    self.canvas.create_line(x1, y1, x2, y2, fill='#63758d', width=2)
-        for nodo, (px, py) in posiciones.items():
-            color = COLORES_ZONA[(coloracion[nodo]-1) % len(COLORES_ZONA)]
-            self.canvas.create_oval(px-16,py-16,px+16,py+16,fill=color,outline=WHITE)
-            self.canvas.create_text(px,py,text=nodo,fill=BG,font=('Helvetica',11,'bold'))
+        self.texto(28,746,'El recorrido revela la solución obtenida; no representa los intentos internos del backtracking.',10,MUTED)
+        self.texto(28,775,'Modo de práctica: editar este grafo no altera los mapas ni el estado del combate.',10,MUTED)
+
+    def abrir_practica(self):
+        self.pantalla = 'practica'
+
+    def controles_dominio(self, w):
+        d = self.combate.dominio
+        if d.activo:
+            texto = f'DOMINIO ACTIVO  ·  Refuerzo +{REFUERZO_PORCENTAJE}%  ·  {d.fases} pulsos de energía sin interferencia'
+        else:
+            texto = 'Expande tu dominio: transforma la arena y refuerza tus técnicas.'
+        self.texto(28, 751, texto, 11, DOMINIOS[self.personaje]['color'], True)
+
+    def en_propagacion(self):
+        return (self.animacion is not None and
+                time.monotonic()-self.animacion['inicio'] < self.animacion.get('propagacion', 0))
+
+    def zonas_combate(self, w):
+        if self.combate.dominio.activo:
+            transcurrido = time.monotonic()-self.animacion['inicio'] if self.animacion else None
+            dibujar_zonas(self, w, transcurrido)

@@ -62,7 +62,7 @@ from juego.sprites import cargar_poses
 a.poses=cargar_poses('assets/anime_poses.png')
 a.poses_villanos=cargar_poses('assets/villanos_poses.png',numero_filas=3)
 a.originales['gojo_fx']=Image.open('assets/gojo_cinematica.png').convert('RGBA')
-a.animacion=None;a.reloj=0
+a.animacion=None;a.reloj=0;a.dominio=None;a.dominio_activo=None
 a.combate=Combate();a.personaje=0;a.panel='Knapsack';a.destello=False
 for pantalla in ('inicio','combate'):
     a.pantalla=pantalla;a.dibujar()

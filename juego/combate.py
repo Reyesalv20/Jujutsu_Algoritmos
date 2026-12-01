@@ -1,6 +1,7 @@
 """Reglas provisionales del combate; no depende de la interfaz gráfica."""
 from knapsack import resolver_knapsack
 from juego.villanos import VILLANOS
+from juego.dominio_combate import DominioCombate
 
 TECNICAS = [
     {"nombre": "Azul", "energia": 30, "danio": 50},
@@ -24,6 +25,8 @@ class Combate:
         self.reiniciar()
 
     def reiniciar(self):
+        self.dominio = DominioCombate(self.indice_villano)
+        self.ultimo_danio = 0
         self.vida = 100
         self.enemigo = self.villano['vida']
         self.turno = 1
@@ -51,6 +54,9 @@ class Combate:
         if not self.elegidas or energia > 100:
             self.mensaje = "Selecciona al menos una técnica sin superar 100 de energía."
             return False
+        self.ultimo_danio = 0
+        danio = self.dominio.reforzar(danio)
+        self.ultimo_danio = danio
         self.enemigo = max(0, self.enemigo - danio)
         if self.enemigo == 0:
             self.mensaje = f"¡Victoria! Derrotaste a {self.villano['nombre']}. Reinicia o elige otro rival."
