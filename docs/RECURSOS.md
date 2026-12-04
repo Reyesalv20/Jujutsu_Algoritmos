@@ -31,7 +31,7 @@ Se añadieron tres piezas instrumentales originales, sintetizadas sin samples ni
 
 `work/crear_audio_personajes.py` genera estas pistas y seis efectos: carga e impacto para cada personaje. No son canciones oficiales ni versiones de SPECIALZ. La música comercial solicitada no se descargó.
 
-Los efectos visuales de Sukuna son cortes diagonales rojos; los de Megumi son sombras que avanzan por el suelo y emergen como garras; Gojo conserva sus efectos de energía según la técnica seleccionada. Son representaciones simplificadas para la demo. Los nombres de Sukuna y Megumi en las tarjetas son etiquetas temáticas del prototipo, no una implementación de todas sus técnicas canónicas. Internamente los cuatro costes y daños siguen compartidos y Knapsack no cambió.
+Los efectos visuales de Sukuna son cortes diagonales rojos; los de Megumi son sombras que avanzan por el suelo y emergen como garras; Gojo conserva sus efectos de energía según la técnica seleccionada. Son representaciones simplificadas para la demo. Los catálogos actuales contienen ocho acciones propias por personaje, con referencias en TECNICAS.md. Las animaciones representan familias de efectos, no reproducciones completas de cada técnica del anime. Knapsack no cambió.
 
 Los archivos locales de `assets/audio/musica/` tienen prioridad sobre las instrumentales. La reproducción real aún debe comprobarse en el equipo: el entorno del asistente no tiene salida de audio utilizable.
 
@@ -42,3 +42,5 @@ La usuaria añadió cinco MP3 en `songs/`. Se verificaron sus metadatos y se con
 ## Sonidos suaves de interfaz
 
 Se reemplazó el pitido de selección por un clic amortiguado de 55 ms. Las pestañas de algoritmos usan una transición de aire de 95 ms. Ambos son originales y se generan con `work/crear_sonidos_ui.py`; su volumen queda por debajo de los efectos de combate y respeta el silencio. Se verificaron duración, selección del sonido y ganancia; la escucha final se realiza en escritorio.
+
+El atlas de Geto y ocho maldiciones de relleno está en `assets/geto/invocaciones.png`, generado con ImageGen. Prompt, origen y limitaciones en GETO.md.

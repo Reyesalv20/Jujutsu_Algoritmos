@@ -6,11 +6,11 @@
 - Sukuna: Santuario Malévolo, santuario carmesí y cortes de energía.
 - Megumi: Jardín de Sombras Quimera, suelo líquido y siluetas.
 
-Cada ataque recorre las áreas por grupos calculados con Graph Coloring antes de impactar. Las áreas son transparentes y usan el tono del personaje, con ondas y corrientes. El refuerzo provisional es +25% de daño, independiente de la cantidad de colores. Se eliminó el escudo y la preparación por turnos.
+Cada turno ofensivo dispara una descarga contra un grupo de enemigos calculado con Graph Coloring. Los demás colores requieren nuevos turnos; ahora los vértices representan enemigos, no áreas abstractas. Las áreas son transparentes y usan el tono del personaje, con ondas y corrientes. El refuerzo provisional es +25% de daño, independiente de la cantidad de colores. Se eliminó el escudo y la preparación por turnos.
 
 Omitir activa el dominio y detiene sus efectos sin apagar la música. Escape cancela y vuelve al menú; si se cancela antes del cierre, el beneficio no se activa. Reiniciar limpia todo su estado. No se puede volver a expandir un dominio ya activo. El editor permanece como práctica desde el menú.
 
-Consulta FRONTEND_GRAPH_COLORING.md para la relación matemática y las limitaciones de balance del prototipo.
+Consulta GETO.md para el encuentro inicial de oleadas y FRONTEND_GRAPH_COLORING.md para el encuentro alternativo. Megumi conserva el refuerzo, pero su dominio incompleto no tiene golpe garantizado.
 
 ## Archivos
 
@@ -18,7 +18,7 @@ Consulta FRONTEND_GRAPH_COLORING.md para la relación matemática y las limitaci
 
 ## Verificación
 
-38 pruebas pasan: algoritmo original, editor, navegación, propagación, refuerzo, contraataques, reinicio y cancelación. Se renderizaron las tres arenas y una secuencia de expansión y ataque de Gojo mediante el backend estático. Esto no verifica audio audible ni fluidez en Tkinter. La revisión nativa anterior informó `pygame.error: mixer not initialized`; queda pendiente comprobar el audio real.
+72 pruebas pasan. Se renderizó la arena con tres enemigos, la descarga simultánea, la vista táctica y el resultado. Esto no verifica audio audible ni fluidez en Tkinter; queda pendiente una partida nativa. La revisión nativa anterior informó `pygame.error: mixer not initialized`.
 
 ## Imágenes
 

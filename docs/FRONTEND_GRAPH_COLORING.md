@@ -1,24 +1,50 @@
-# Graph Coloring dentro del dominio
+# Graph Coloring: enemigos y descargas del dominio
 
-Desde el combate, **Expandir dominio** ejecuta el algoritmo original del compañero y reproduce inmediatamente la expansión de 4,2 segundos. Al terminar (o al omitir), la arena se transforma y aparecen áreas de energía integradas al suelo. Ya no hay preparación por turnos, escudo ni editor durante la pelea.
+El menú inicia el encuentro de **Geto con oleadas de 5 y 8 maldiciones y un combate final**, explicado en GETO.md. El encuentro alternativo conserva a **Jogo, Hanami y Mahito juntos**. Cada enemigo tiene su vida, su respuesta y una tarjeta seleccionable. Fuera del dominio se elige un objetivo; solo ese enemigo recibe el ataque. En cada tercer turno hay una evasión anunciada en las tarjetas: el ataque normal falla. Es una regla determinista del prototipo, no una propiedad oficial de esos personajes.
 
-Cada área es un vértice. Las aristas representan interferencias entre áreas: dos zonas conectadas no pueden recibir energía simultáneamente. Cada color identifica un grupo que puede activarse a la vez. Al atacar, las zonas pulsan por grupos y una corriente converge hacia el rival antes del golpe. No se muestran letras ni conexiones de grafo sobre la arena.
+## El dominio y la consecuencia jugable
 
-Cada grupo tarda 0,38 segundos: el mínimo de colores determina el menor número de pulsos y la duración de la propagación. El golpe y el contraataque esperan a que termine. El prototipo mantiene el combate por turnos: el enemigo no obtiene acciones adicionales durante esta propagación. Por tanto, actualmente minimizar colores mejora la latencia del ataque; no cambia el número de respuestas enemigas.
+**Expandir dominio** reproduce la cinemática inmediatamente. El dominio aumenta el daño ofensivo un 25%. Gojo y Sukuna impiden la evasión; Megumi conserva los fallos anunciados porque su dominio es incompleto. Cada turno ofensivo dispara **una descarga contra un grupo de enemigos del mismo color**: todos reciben el daño reforzado de las técnicas elegidas. La energía se paga una vez por selección, no una vez por objetivo. No se recorren todos los colores dentro de una animación: hace falta otro turno y otra selección para la siguiente descarga.
 
-**Regla provisional de balance:** dentro del dominio, el daño total de las técnicas elegidas aumenta un 25%, redondeado hacia abajo. No depende del número de colores. El enemigo contraataca normalmente si sobrevive. El dominio permanece hasta terminar o reiniciar la partida; no cuesta energía en este prototipo. Estos parámetros requieren prueba de juego: expandirlo siempre resulta ventajoso y todavía no se ha equilibrado con un coste o duración limitada.
+- Vértice: un enemigo.
+- Arista: interferencia entre dos objetivos que impide incluirlos en una misma descarga.
+- Color: un grupo que sí puede recibir simultáneamente la técnica del dominio.
+- Objetivo: alcanzar a todos los enemigos con la menor cantidad de descargas/turnos de un ciclo.
 
-Knapsack sigue eligiendo técnicas dentro de los 100 puntos de energía con su heurística aleatoria original. No garantiza el óptimo. El refuerzo se aplica después a la selección completa; las tarjetas indican daño base y el total junto al botón de ataque incluye el refuerzo.
+Las interferencias y formaciones son reglas de diseño del juego; no se presentan como canon de Jujutsu Kaisen. El daño adicional es un beneficio del dominio, no una conversión de colores en daño. El golpe garantizado de Gojo y Sukuna impide esquivar la descarga; el dominio de Megumi no lo hace. Esto no impide el contraataque de los supervivientes.
 
-Mapas fijos: Jogo, camino de cinco zonas (dos grupos); Hanami, triángulo (tres); Mahito, ciclo impar de cinco zonas (tres). El editor editable se conserva en **Práctica de Graph Coloring**, desde el menú; sus cambios no alteran los mapas de combate. Su recorrido muestra una solución final, no los intentos internos del backtracking.
+## Formaciones
 
-## Separación de responsabilidades
+En el menú se puede cambiar de formación, reiniciando la partida:
 
-- `graph_coloring.py`: algoritmo original sin cambios.
-- `juego/dominio_combate.py`: mapas, grupos, tiempo de propagación y refuerzo provisional.
-- `juego/combate.py`: aplicación del daño y contraataque.
-- `juego/suelo_dominio.py`: áreas transparentes, pulsos y corrientes de energía.
-- `juego/dominios.py`: expansión cinematográfica.
-- `juego/interfaz.py`: navegación y sincronización visual y sonora.
+| Formación | Interferencias | Mínimo de descargas |
+|---|---|---:|
+| Dispersa | Ninguna | 1: todos juntos |
+| Cruzada (inicial) | Jogo–Hanami, Hanami–Mahito | 2: Jogo y Mahito; después Hanami |
+| Cerrada | Todos los pares | 3: uno por descarga |
 
-Las pruebas verifican coloración, refuerzo fijo, propagación, reinicio, ataques inválidos, victoria, derrota, omisión y cancelación. Se revisaron renders animados; queda pendiente comprobar fluidez y audio en una partida manual.
+El algoritmo original determina los colores, sin grupos escritos manualmente. En Cruzada, dos turnos ofensivos permiten alcanzar a los tres enemigos. Esto no garantiza eliminarlos: depende del daño de las técnicas. Cada turno provoca la respuesta de todos los supervivientes, de modo que cubrir varios objetivos por descarga tiene una ventaja real respecto de atacar de uno en uno. Al terminar un ciclo, el siguiente se recalcula con los supervivientes. El análisis conserva el plan del ciclo en curso, incluidos los objetivos que ya fueron alcanzados.
+
+## Knapsack
+
+Cada personaje tiene ocho acciones documentadas en TECNICAS.md. **Sugerir con Knapsack** llama a la heurística original con ese catálogo y 100 de energía. Busca daño, no cobertura ni supervivencia; no garantiza el óptimo. La selección se puede modificar antes de atacar. El dominio aplica el refuerzo a la selección completa y distribuye el resultado a los objetivos del grupo actual.
+
+La curación y la defensa conservan sus funciones y nunca se convierten en ataques de área. Un turno solo de apoyo no consume la próxima descarga. Los ataques inválidos no gastan turnos ni adelantan el ciclo.
+
+## Balance provisional
+
+En el combate grupal: vidas iniciales Jogo 135, Hanami 162 y Mahito 180; respuestas 9, 7 y 10, respectivamente. Solo contraatacan los que sobreviven al ataque. La defensa reduce la suma de sus respuestas. Se gana al eliminar a todos y se pierde al llegar a cero de vida. El jugador conserva 100 de vida y 100 de energía por turno.
+
+El dominio aún no tiene coste ni duración limitada; curación y defensa tampoco tienen enfriamientos. Es un prototipo para probar la integración, pendiente de equilibrar. La simulación individual anterior se mantiene internamente para regresión; la interfaz principal usa combate grupal.
+
+## Vista táctica
+
+**Analizar dominio** pausa las animaciones y muestra tres pasos: enemigos, interferencias y solución. Arena y grafo comparten nombres; al señalar un objetivo se resalta en ambos. Se muestran los grupos reales y el mínimo de descargas. Para las formaciones actuales una arista o un triángulo permite demostrar el límite mínimo; el texto también contempla otros grafos sin atribuir una prueba incorrecta.
+
+Antes de expandir, el análisis calcula una vista previa independiente sin activar el dominio. Durante la partida usa el plan del ciclo. Cerrar o Escape retoma la animación desde el mismo instante; la música conserva su estado. La explicación no es una traza de los intentos internos del backtracking. El editor de grafos editable sigue disponible como práctica desde el menú, sin alterar el combate.
+
+## Separación y validación
+
+`graph_coloring.py` y `knapsack.py` siguen sin cambios. `combate_grupal.py` administra formaciones, objetivos, ciclos, evasión y respuestas. `combate.py` conserva los catálogos y la entrada de reglas. `dominio_combate.py` resuelve el grafo y el refuerzo. La interfaz y las capas de dibujo muestran los objetivos y sincronizan los efectos.
+
+72 pruebas pasan, incluidas cobertura por turnos, formación, contraataques de supervivientes, evasión, victoria, derrota, acciones de apoyo, replanteo y reinicio. Se renderizaron la arena, ataque grupal, análisis y resultado. Falta comprobar fluidez y audio en una partida nativa.

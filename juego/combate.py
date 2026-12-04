@@ -3,22 +3,33 @@ from knapsack import resolver_knapsack
 from juego.villanos import VILLANOS
 from juego.dominio_combate import DominioCombate
 
-TECNICAS = [
-    {"nombre": "Azul", "energia": 30, "danio": 50},
-    {"nombre": "Rojo", "energia": 45, "danio": 70},
-    {"nombre": "Golpe reforzado", "energia": 20, "danio": 35},
-    {"nombre": "Púrpura", "energia": 80, "danio": 120},
-]
+from juego.tecnicas import tecnicas_personaje
+from juego.combate_grupal import CombateGrupal
+
+# Compatibilidad para ejemplos anteriores; el combate usa su catálogo propio.
+TECNICAS = tecnicas_personaje(0)
 
 
-class Combate:
-    def __init__(self, villano=0):
+class Combate(CombateGrupal):
+    def __init__(self, villano=0, personaje=0, grupal=False, encuentro='trio'):
+        self.encuentro = encuentro
+        self.grupal = grupal
+        self.formacion = 1
+        self.personaje = personaje
         self.indice_villano = villano
         self.reiniciar()
 
     @property
+    def tecnicas(self):
+        return tecnicas_personaje(self.personaje)
+
+    @property
+    def seleccion(self):
+        return [t for t in self.tecnicas if t['nombre'] in self.elegidas]
+
+    @property
     def villano(self):
-        return VILLANOS[self.indice_villano]
+        return self.objetivos[self.respondedor] if self.grupal else VILLANOS[self.indice_villano]
 
     def cambiar_villano(self):
         self.indice_villano = (self.indice_villano + 1) % len(VILLANOS)
@@ -27,45 +38,69 @@ class Combate:
     def reiniciar(self):
         self.dominio = DominioCombate(self.indice_villano)
         self.ultimo_danio = 0
+        self.ultima_cura = 0
+        self.ultima_defensa = 0
         self.vida = 100
-        self.enemigo = self.villano['vida']
+        if self.grupal:
+            self.oleada = 0
+            self.reiniciar_grupo()
+        else:
+            self.enemigo = self.villano['vida']
         self.turno = 1
         self.elegidas = set()
         self.mensaje = "Selecciona técnicas o pide una sugerencia. Cada turno recuperas 100 de energía."
 
     @property
+    def enemigo(self):
+        return sum(self.vidas_enemigos) if self.grupal else self._enemigo
+
+    @enemigo.setter
+    def enemigo(self, valor):
+        self._enemigo=valor
+
+    @property
     def terminado(self):
+        if self.grupal and self.encuentro == 'geto':
+            return self.vida == 0 or (self.oleada == 2 and self.enemigo == 0)
         return self.vida == 0 or self.enemigo == 0
 
     def totales(self):
-        seleccion = [t for t in TECNICAS if t['nombre'] in self.elegidas]
+        seleccion = self.seleccion
         return sum(t['energia'] for t in seleccion), sum(t['danio'] for t in seleccion)
 
     def sugerir(self):
         if not self.terminado:
-            nombres, _, _ = resolver_knapsack(TECNICAS, 100)
+            nombres, _, _ = resolver_knapsack(self.tecnicas, 100)
             self.elegidas = set(nombres)
             self.mensaje = "Sugerencia aleatoria lista. Puedes modificarla antes de atacar; no garantiza el óptimo."
 
     def atacar(self):
+        if self.grupal:
+            return self.atacar_grupo()
         if self.terminado:
             return False
         energia, danio = self.totales()
-        if not self.elegidas or energia > 100:
+        validas = {t['nombre'] for t in self.tecnicas}
+        if not self.elegidas or not self.elegidas <= validas or energia > 100:
             self.mensaje = "Selecciona al menos una técnica sin superar 100 de energía."
             return False
-        self.ultimo_danio = 0
+        cura = sum(t['cura'] for t in self.seleccion)
+        self.ultima_cura = min(cura, 100-self.vida)
+        self.vida += self.ultima_cura
+        self.ultima_defensa = min(self.villano['danio'], sum(t['defensa'] for t in self.seleccion))
         danio = self.dominio.reforzar(danio)
         self.ultimo_danio = danio
         self.enemigo = max(0, self.enemigo - danio)
         if self.enemigo == 0:
             self.mensaje = f"¡Victoria! Derrotaste a {self.villano['nombre']}. Reinicia o elige otro rival."
         else:
-            self.vida = max(0, self.vida - self.villano['danio'])
+            self.vida = max(0, self.vida - (self.villano['danio']-self.ultima_defensa))
             if self.vida == 0:
                 self.mensaje = "Derrota. Reinicia y prueba otra combinación de técnicas."
             else:
                 self.turno += 1
                 self.mensaje = f"Infligiste {danio} de daño. {self.villano['nombre']} respondió con {self.villano['danio']}. Energía recuperada."
+        if self.ultima_cura or self.ultima_defensa:
+            self.mensaje += f' Curación: +{self.ultima_cura}. Daño evitado: {self.ultima_defensa if self.enemigo else 0}.'
         self.elegidas.clear()
         return True

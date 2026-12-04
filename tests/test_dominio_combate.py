@@ -7,7 +7,7 @@ from tests import test_dominios
 
 class DominioCombateTest(unittest.TestCase):
     def test_colores_minimos_definen_propagacion_no_danio(self):
-        for rival, fases in enumerate((2, 3, 3)):
+        for rival, fases in enumerate((2, 3, 4)):
             g = Combate(rival)
             d = g.dominio
             d.organizar()
@@ -52,7 +52,7 @@ class DominioCombateTest(unittest.TestCase):
         self.assertFalse(g.dominio.activo)
         self.assertEqual(g.dominio.colores,{})
         g.cambiar_villano();g.dominio.activar()
-        self.assertEqual(len(g.dominio.grafo),3)
+        self.assertEqual(len(g.dominio.grafo),7)
         self.assertEqual(g.dominio.fases,3)
 
     def test_expansion_inmediata_omitir_activa_y_no_se_repite(self):

@@ -33,3 +33,22 @@ def cargar_poses(ruta, numero_filas=4):
             normalizadas.append(lienzo)
         filas.append(normalizadas)
     return filas
+
+
+def cargar_invocaciones(ruta):
+    """Extrae las nueve figuras del atlas 3×3 generado para Geto."""
+    from PIL import ImageOps
+    with Image.open(ruta) as fuente:
+        atlas=fuente.convert('RGBA')
+    figuras=[]
+    for i in range(9):
+        col,fila=i%3,i//3
+        celda=atlas.crop((round(col*atlas.width/3),round(fila*atlas.height/3),
+                         round((col+1)*atlas.width/3),round((fila+1)*atlas.height/3)))
+        caja=celda.getbbox()
+        if caja:celda=celda.crop(caja)
+        figura=ImageOps.contain(celda,(240,270),Image.Resampling.LANCZOS)
+        lienzo=Image.new('RGBA',(256,280))
+        lienzo.alpha_composite(figura,((256-figura.width)//2,275-figura.height))
+        figuras.append(lienzo)
+    return figuras

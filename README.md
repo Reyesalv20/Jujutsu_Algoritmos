@@ -43,7 +43,7 @@ Jogo, Hanami y Mahito están implementados como rivales seleccionables con cuatr
 
 ## Música y efectos por personaje
 
-Cada personaje tiene una pista original y sonidos de carga e impacto propios. Gojo usa energía luminosa, Sukuna cortes y Megumi sombras. Las tarjetas cambian sus etiquetas visuales, conservando costes y daño compartidos para la demo. No se modificó la heurística Knapsack.
+Cada personaje tiene una pista original y sonidos de carga e impacto propios. Gojo usa energía luminosa, Sukuna cortes y Megumi sombras. Cada personaje tiene ocho acciones propias investigadas, con costes y efectos de balance del prototipo; véase [técnicas y fuentes](docs/TECNICAS.md). No se modificó la heurística Knapsack.
 
 Para música local, consulta `assets/audio/musica/README.md`. Las pistas incluidas son originales y no corresponden a las canciones de YouTube solicitadas.
 
@@ -54,3 +54,7 @@ El menú usa `songs/Intro 1.mp3`; Cambiar intro alterna con `Intro 2.mp3`. Al co
 ## Final del combate
 
 Después de terminar la última animación aparece una pantalla de VICTORIA si el rival llega a 0 de vida o DERROTA si el jugador llega a 0. Muestra la causa, la vida restante y los turnos jugados. Jugar de nuevo o Reintentar reinicia el combate contra el mismo rival; Elegir personaje y rival vuelve al menú. El sonido de resultado se reproduce una sola vez y respeta el silencio.
+
+## Geto, oleadas y dominio
+
+El encuentro inicial enfrenta al jugador con Geto: cinco maldiciones, después ocho y finalmente el jefe. El menú conserva como alternativa a Jogo, Hanami y Mahito. Graph Coloring agrupa los objetivos cuyas rutas de descarga no se cruzan; cada turno ofensivo alcanza a un grupo. Knapsack elige las técnicas con la energía disponible. Gojo y Sukuna tienen golpe garantizado dentro de su dominio; el dominio incompleto de Megumi conserva la evasión. Consulta [GETO.md](docs/GETO.md) para reglas, fuentes, arte y validación.

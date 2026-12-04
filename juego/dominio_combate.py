@@ -1,14 +1,32 @@
 """Propagación del ataque por grupos de zonas sin interferencia."""
-from juego.coloreado import escenario
+
 from graph_coloring import resolver_coloreado
 
 REFUERZO_PORCENTAJE = 25
 SEGUNDOS_POR_GRUPO = .38
 
 
+def mapa_rival(villano):
+    """Mapas de 6, 7 y 8 zonas, con mínimos de 2, 3 y 4 grupos."""
+    cantidades = (6, 7, 8)
+    grafo = {chr(65+i): set() for i in range(cantidades[villano])}
+    if villano == 0:
+        parejas = [('A','B'),('B','C'),('D','E'),('E','F'),('A','D'),('B','E'),('C','F')]
+    elif villano == 1:
+        anillo = list('ABCDEF')
+        parejas = list(zip(anillo, anillo[1:]+anillo[:1]))
+        parejas += [(n, 'G') for n in anillo]
+    else:
+        parejas = [(a,b) for i,a in enumerate('ABCD') for b in 'ABCD'[i+1:]]
+        parejas += [('A','E'),('B','F'),('C','G'),('D','H'),('E','F'),('G','H')]
+    for a,b in parejas:
+        grafo[a].add(b); grafo[b].add(a)
+    return grafo
+
+
 class DominioCombate:
     def __init__(self, villano):
-        self.grafo = escenario(('Camino', 'Triángulo', 'Ciclo')[villano])
+        self.grafo = mapa_rival(villano)
         self.colores = {}
         self.fases = 0
         self.activo = False
