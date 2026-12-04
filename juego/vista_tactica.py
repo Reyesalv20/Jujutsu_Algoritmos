@@ -2,8 +2,9 @@
 from copy import deepcopy
 from itertools import combinations
 import math
-from time import perf_counter
+from time import perf_counter_ns
 from graph_coloring import resolver_coloreado
+from juego.medicion import formatear_tiempo
 from juego.dominios import DOMINIOS
 from juego.suelo_dominio import centros_zonas
 from juego.encuentro_geto import posiciones_geto, RUTAS
@@ -16,14 +17,14 @@ class AnalisisDominio:
         self.grafo = deepcopy(dominio.grafo)
         self.activo = dominio.activo
         self.aristas = [(a,b) for a in self.grafo for b in sorted(self.grafo[a]) if a < b]
-        inicio = perf_counter()
         if dominio.colores:
             self.colores = dict(dominio.colores)
             self.cantidad = dominio.fases
-            self.tiempo_ms = None
+            self.tiempo_ms = dominio.tiempo_ms
         else:
+            inicio = perf_counter_ns()
             self.colores, self.cantidad = resolver_coloreado(self.grafo)
-            self.tiempo_ms = (perf_counter()-inicio)*1000
+            self.tiempo_ms = (perf_counter_ns()-inicio)/1_000_000
         self.grupos = {c: [n for n in self.grafo if self.colores[n] == c]
                        for c in range(1,self.cantidad+1)}
         self.conflictos = [(a,b) for a,b in self.aristas if self.colores[a] == self.colores[b]]
@@ -148,4 +149,5 @@ def dibujar_analisis(ui, w, ahora):
     ui.boton(192,727,170,34,'Siguiente paso →',lambda:ui.paso_analisis(a.paso+1),True,habilitado=a.paso<2)
     estado='Plan del ciclo actual' if a.activo else 'Vista previa: no activa el dominio'
     ui.texto(390,732,estado,10,tono)
+    ui.texto(w-320,732,'Graph Coloring: '+formatear_tiempo(a.tiempo_ms),10,tono)
     ui.texto(50,774,'Explicación del modelo y de la solución final; no es una traza de los intentos internos del backtracking.',9,'#8393af')

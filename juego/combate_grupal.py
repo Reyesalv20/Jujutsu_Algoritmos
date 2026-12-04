@@ -1,6 +1,7 @@
 """Reglas de objetivos múltiples. Interferencia y balance son diseño del juego."""
 from juego.villanos import VILLANOS
 from juego.encuentro_geto import objetivos_geto, grafo_rutas
+from juego.cobertura import Cerco
 
 FORMACIONES = ('Dispersa', 'Cruzada', 'Cerrada')
 
@@ -20,6 +21,12 @@ class CombateGrupal:
     def reiniciar_grupo(self):
         self.objetivos = objetivos_geto(self.oleada) if self.encuentro == 'geto' else [dict(v) for v in VILLANOS]
         self.oleada_completa = False
+        self.cerco = None
+        self.cerco_usado = False
+        self.barrera_objetivos = set()
+        self.ultimos_protegidos = []
+        self.ultimo_bloqueado = 0
+        self.tiempo_knapsack_ms = None
         self.vidas_enemigos = [o['vida'] for o in self.objetivos] if self.encuentro == 'geto' else [135,162,180]
         self.maximos_enemigos = list(self.vidas_enemigos)
         self.danios_enemigos = [o['danio'] for o in self.objetivos] if self.encuentro == 'geto' else [9,7,10]
@@ -42,6 +49,7 @@ class CombateGrupal:
         self.dominio.grafo = grafo_rutas(self.oleada,self.objetivos,self.vivos) if self.encuentro == 'geto' else grafo_enemigos(self.formacion,self.vivos)
         self.dominio.colores = {}
         self.dominio.fases = 0
+        self.dominio.tiempo_ms = None
         if self.dominio.activo:
             self.dominio.organizar()
         self.cola_descargas=[]
@@ -77,6 +85,7 @@ class CombateGrupal:
         self.ultimo_evadido=False
         self.ultimos_objetivos=[]
         self.ultimos_danios={}
+        ofensiva=danio>0
         if danio:
             if self.dominio.activo:
                 self.preparar_descargas()
@@ -98,12 +107,16 @@ class CombateGrupal:
             danio=0  # Curación/defensa no consume una descarga del dominio.
         self.ultimo_danio=danio
         supervivientes=self.vivos
-        bruto=sum(self.danios_enemigos[i] for i in supervivientes)
+        self.ultimos_protegidos=[i for i in supervivientes if ofensiva and self.objetivos[i]['nombre'] in self.barrera_objetivos]
+        self.ultimo_bloqueado=sum(self.danios_enemigos[i] for i in self.ultimos_protegidos)
+        bruto=sum(self.danios_enemigos[i] for i in supervivientes if i not in self.ultimos_protegidos)
+        if ofensiva:self.barrera_objetivos.clear()
         self.ultima_defensa=min(bruto,sum(t['defensa'] for t in self.seleccion))
         self.ultimo_contraataque=bruto-self.ultima_defensa
         self.vida=max(0,self.vida-self.ultimo_contraataque)
         if supervivientes:
-            self.respondedor=max(supervivientes,key=lambda i:self.danios_enemigos[i])
+            fuentes=[i for i in supervivientes if i not in self.ultimos_protegidos]
+            self.respondedor=max(fuentes or supervivientes,key=lambda i:self.danios_enemigos[i])
             if self.objetivo not in supervivientes:
                 self.objetivo=supervivientes[0]
         if not supervivientes:
@@ -129,6 +142,8 @@ class CombateGrupal:
             self.mensaje+=f' Respuesta conjunta: {self.ultimo_contraataque} de daño.'
         if self.ultima_cura or self.ultima_defensa:
             self.mensaje+=f' Curación +{self.ultima_cura} · Defensa {self.ultima_defensa}.'
+        if self.ultimo_bloqueado:
+            self.mensaje+=f' Cerco: {self.ultimo_bloqueado} de daño interceptado.'
         self.elegidas.clear()
         return True
 
@@ -148,3 +163,26 @@ class CombateGrupal:
     def cambiar_encuentro(self):
         self.encuentro='trio' if self.encuentro=='geto' else 'geto'
         self.reiniciar()
+
+    def preparar_cerco(self):
+        if not self.grupal or self.terminado or self.oleada_completa:
+            return None
+        if self.cerco_usado and self.cerco is not None:return self.cerco
+        if self.cerco is None or self.cerco.firma!=tuple(self.vivos):
+            self.cerco=Cerco(self.objetivos,self.vivos,self.encuentro=='geto')
+        return self.cerco
+
+    def aplicar_cerco(self):
+        if not self.grupal or self.terminado or self.oleada_completa or self.cerco_usado:
+            return False
+        cerco=self.cerco
+        if cerco is None or cerco.firma!=tuple(self.vivos) or cerco.error:
+            return False
+        coste=len(cerco.elegidos)
+        if not 0<coste<=self.sellos or not cerco.cubiertos:
+            return False
+        self.sellos-=coste
+        self.barrera_objetivos=set(cerco.cubiertos)
+        self.cerco_usado=True
+        self.mensaje=f'Cerco preparado: {len(self.barrera_objetivos)}/{len(cerco.universo)} rutas protegidas para tu próxima acción ofensiva.'
+        return True

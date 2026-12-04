@@ -1,5 +1,6 @@
 """Reglas provisionales del combate; no depende de la interfaz gráfica."""
 from knapsack import resolver_knapsack
+from time import perf_counter_ns
 from juego.villanos import VILLANOS
 from juego.dominio_combate import DominioCombate
 
@@ -37,10 +38,12 @@ class Combate(CombateGrupal):
 
     def reiniciar(self):
         self.dominio = DominioCombate(self.indice_villano)
+        self.tiempo_knapsack_ms = None
         self.ultimo_danio = 0
         self.ultima_cura = 0
         self.ultima_defensa = 0
         self.vida = 100
+        self.sellos = 4
         if self.grupal:
             self.oleada = 0
             self.reiniciar_grupo()
@@ -70,7 +73,10 @@ class Combate(CombateGrupal):
 
     def sugerir(self):
         if not self.terminado:
-            nombres, _, _ = resolver_knapsack(self.tecnicas, 100)
+            tecnicas = self.tecnicas
+            inicio = perf_counter_ns()
+            nombres, _, _ = resolver_knapsack(tecnicas, 100)
+            self.tiempo_knapsack_ms = (perf_counter_ns()-inicio)/1_000_000
             self.elegidas = set(nombres)
             self.mensaje = "Sugerencia aleatoria lista. Puedes modificarla antes de atacar; no garantiza el óptimo."
 

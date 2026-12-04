@@ -1,6 +1,7 @@
 """Propagación del ataque por grupos de zonas sin interferencia."""
 
 from graph_coloring import resolver_coloreado
+from time import perf_counter_ns
 
 REFUERZO_PORCENTAJE = 25
 SEGUNDOS_POR_GRUPO = .38
@@ -29,11 +30,14 @@ class DominioCombate:
         self.grafo = mapa_rival(villano)
         self.colores = {}
         self.fases = 0
+        self.tiempo_ms = None
         self.activo = False
 
     def organizar(self):
         if not self.colores:
+            inicio = perf_counter_ns()
             self.colores, self.fases = resolver_coloreado(self.grafo)
+            self.tiempo_ms = (perf_counter_ns()-inicio)/1_000_000
 
     def activar(self):
         self.organizar()

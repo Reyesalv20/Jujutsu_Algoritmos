@@ -11,6 +11,8 @@ from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses, cargar_invocaciones
 from juego.animacion import poses_turno, duracion_turno, tiempo_visual, ATAQUE, DANIO
 from juego.combate import Combate
+from juego.medicion import formatear_tiempo
+from juego.vista_cobertura import dibujar_panel as dibujar_panel_cobertura, dibujar_cerco
 from juego.combate_grupal import FORMACIONES
 from juego.encuentro_geto import posiciones_geto
 from juego.escena_geto import dibujar_geto, entrada
@@ -233,6 +235,9 @@ class Interfaz:
 
     def cambiar_panel(self, nombre):
         self.panel = nombre
+        if nombre=='Set Cover' and self.combate.grupal:
+            self.combate.preparar_cerco()
+            self.cobertura_cambio=time.monotonic()
         if nombre == 'Graph Coloring':
             self.panel = 'Knapsack'
             self.desplegar_dominio()
@@ -277,7 +282,7 @@ class Interfaz:
                              'tecnica': etiqueta.upper(), 'efecto': principal['efecto'], 'danio': self.combate.ultimo_danio,
                              'propagacion': (.55 if self.combate.grupal and self.combate.dominio.activo else self.combate.dominio.propagacion) if self.combate.ultimo_danio else 0,
                              'cinematica': self.personaje == 0,
-                             'contraataque': (self.combate.ultimo_contraataque > 0 if self.combate.grupal else self.combate.enemigo > 0), 'respuesta': False,
+                             'contraataque': ((self.combate.ultimo_contraataque > 0 or self.combate.ultimo_bloqueado > 0) if self.combate.grupal else self.combate.enemigo > 0), 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
                              'turno_anterior': turno_anterior, 'vidas_anteriores': vidas_anteriores,
                              'objetivos': list(self.combate.ultimos_objetivos) if self.combate.grupal else [],
@@ -301,6 +306,8 @@ class Interfaz:
             if (tiempo is not None and enemigo and self.combate.grupal and pose == DANIO
                     and (villano_indice not in self.animacion.get('objetivos',[]) or self.animacion.get('evadido'))):
                 pose = 0
+            if tiempo is not None and not enemigo and self.combate.grupal and self.combate.ultimo_contraataque==0 and pose==DANIO:
+                pose=0
             if tiempo is not None and enemigo and self.animacion['danio'] == 0 and pose == DANIO:
                 pose = 0
             if tiempo is not None:
@@ -448,12 +455,16 @@ class Interfaz:
         nombre, _, color = PERSONAJES[self.personaje]
         vida, enemigo, turno = g.vida, g.enemigo, g.turno
         mensaje = g.mensaje
+        if self.panel=='Set Cover' and not self.animacion:
+            mensaje='CERCO DE CONTENCIÓN · Cubre rutas de contraataque con la menor cantidad de patrones.'
         if self.animacion:
             t = self.reloj_turno()
             vida = self.animacion['vida_anterior'] if t < 1.48 else g.vida
             enemigo = self.animacion['enemigo_anterior'] if t < .45 else g.enemigo
             turno = self.animacion['turno_anterior']
             mensaje = ('Las maldiciones supervivientes contraatacan…' if g.grupal else 'La maldición contraataca…') if t >= 1.1 and self.animacion['contraataque'] else 'Liberando técnica…'
+            if g.grupal and g.ultimo_bloqueado and t>=1.12:
+                mensaje=f'El cerco intercepta {g.ultimo_bloqueado} de daño · Recibes {g.ultimo_contraataque}.'
             if self.en_propagacion():
                 mensaje = 'El dominio dirige la descarga al grupo de objetivos…'
         fondo = 'dominio_'+DOMINIOS[self.personaje]['id'] if self.dominio_activo == self.personaje else 'arena'
@@ -489,6 +500,7 @@ class Interfaz:
                 self.efecto_ataque(w)
         if g.grupal and self.animacion:
             self.impactos_grupo(w)
+        dibujar_cerco(self,w)
         self.caja(28, 472, w-56, 35, '#1d1320')
         self.texto(43, 481, mensaje, 10, WHITE, width=int(w-90))
         for i, panel in enumerate(['Knapsack', 'Set Cover', 'Graph Coloring']):
@@ -500,10 +512,7 @@ class Interfaz:
         if self.panel == 'Knapsack':
             self.panel_tecnicas(w)
         else:
-            self.caja(28, 572, w-56, 171)
-            self.texto(48, 588, 'COBERTURA DEL DOMINIO', 17, WHITE, True)
-            self.zonas(90, 662, w-220)
-            self.texto(48, 714, 'Escenario ilustrativo. Pendiente de conectar el algoritmo del equipo.', 11, MUTED)
+            dibujar_panel_cobertura(self,w)
         self.controles_dominio(w)
         self.texto(28, 795, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
@@ -531,7 +540,8 @@ class Interfaz:
         self.texto(x, 577, f'ENERGÍA {energia}/100 · DAÑO {g.dominio.reforzar(danio)}', 11,
                    '#ff6578' if energia>100 else TEAL, True)
         listo=not g.terminado and not self.animacion and not getattr(g,'oleada_completa',False)
-        self.boton(x, 607, 250, 36, 'Sugerir con Knapsack', g.sugerir, habilitado=listo)
+        self.boton(x,607,250,32,'Sugerir con Knapsack',g.sugerir,habilitado=listo)
+        self.texto(x,642,'Knapsack: '+formatear_tiempo(g.tiempo_knapsack_ms),9,TEAL)
         if getattr(g,'oleada_completa',False):
             self.boton(x,655,250,45,'Enfrentar a Geto →' if g.oleada==1 else 'Siguiente oleada →',self.siguiente_oleada,True,habilitado=not self.animacion)
         else:
@@ -822,7 +832,7 @@ class Interfaz:
         cantidad = str(estado.cantidad) if resuelto else '—'
         self.texto(derecha+16,473,'COLORES MÍNIMOS  '+cantidad,13,TEAL,True)
         self.texto(derecha+16,506,f'Zonas coloreadas: {estado.paso}/{len(estado.grafo)}',12,WHITE)
-        tiempo=f'{estado.tiempo_ms:.3f} ms' if resuelto else 'Sin ejecutar'
+        tiempo=formatear_tiempo(estado.tiempo_ms)
         self.texto(derecha+16,535,'Tiempo del algoritmo: '+tiempo,11,MUTED)
         validacion = 'Sin conflictos' if resuelto and not estado.conflictos else 'Pendiente de resolver'
         if resuelto and estado.paso<len(estado.grafo):
@@ -858,6 +868,7 @@ class Interfaz:
             texto = 'Expande tu dominio: transforma la arena y refuerza tus técnicas.'
         self.texto(28, 751, texto, 10, DOMINIOS[self.personaje]['color'], True, width=int(w-320))
         self.boton(w-264,740,236,35,'Analizar dominio  ↗',self.abrir_analisis)
+        self.texto(w-264,779,'Graph Coloring: '+formatear_tiempo(d.tiempo_ms),9,TEAL)
 
     def en_propagacion(self):
         return (self.animacion is not None and
@@ -961,7 +972,8 @@ class Interfaz:
     def efecto_ataque_grupal(self, w):
         t=self.reloj_turno()
         if self.animacion['contraataque'] and t>=1.12:
-            self.efecto_villano(w,t-1.12)
+            if not (self.combate.ultimos_protegidos and self.combate.ultimo_contraataque==0):
+                self.efecto_villano(w,t-1.12)
             return
         efecto=self.animacion.get('efecto')
         if efecto in ('cura','defensa'):
@@ -997,3 +1009,22 @@ class Interfaz:
         if self.combate.siguiente_oleada():
             self.entrada_oleada=time.monotonic()
             self.audio.efecto('pestana')
+
+    def alternar_patron(self,nombre):
+        if self.animacion or self.combate.cerco_usado or self.combate.cerco is None:return
+        self.combate.cerco.alternar(nombre)
+        self.cobertura_cambio=time.monotonic()
+
+    def resolver_cerco(self):
+        if self.animacion or self.combate.cerco_usado:return
+        cerco=self.combate.preparar_cerco()
+        if cerco is not None:
+            cerco.resolver()
+            self.cobertura_cambio=time.monotonic()
+
+    def aplicar_cerco(self):
+        if self.animacion:return
+        if self.combate.aplicar_cerco():
+            self.cobertura_cambio=time.monotonic()
+            self.audio.efecto('energia')
+            self.panel='Knapsack'

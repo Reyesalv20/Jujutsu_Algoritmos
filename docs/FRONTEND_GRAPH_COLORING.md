@@ -48,3 +48,15 @@ Antes de expandir, el análisis calcula una vista previa independiente sin activ
 `graph_coloring.py` y `knapsack.py` siguen sin cambios. `combate_grupal.py` administra formaciones, objetivos, ciclos, evasión y respuestas. `combate.py` conserva los catálogos y la entrada de reglas. `dominio_combate.py` resuelve el grafo y el refuerzo. La interfaz y las capas de dibujo muestran los objetivos y sincronizan los efectos.
 
 72 pruebas pasan, incluidas cobertura por turnos, formación, contraataques de supervivientes, evasión, victoria, derrota, acciones de apoyo, replanteo y reinicio. Se renderizaron la arena, ataque grupal, análisis y resultado. Falta comprobar fluidez y audio en una partida nativa.
+
+## Tiempo de ejecución visible
+
+Knapsack muestra debajo de **Sugerir con Knapsack** el tiempo de la última sugerencia. Graph Coloring muestra su tiempo debajo de **Analizar dominio** y en la vista táctica; el modo de práctica usa el mismo formato. Antes de ejecutarlos se indica **Sin ejecutar**. Se presentan milisegundos con seis decimales para no redondear a cero los cálculos pequeños.
+
+Se usa `time.perf_counter_ns()` justo antes y después de llamar a cada función. La diferencia se divide entre 1 000 000 para obtener milisegundos. Se mide la llamada completa al algoritmo, incluida su validación interna; se excluyen preparación del catálogo, copia del grafo, construcción de aristas, validación visual posterior, búsqueda de la clique explicativa, animaciones, audio y dibujo.
+
+Al reutilizar una coloración se conserva la medición original; abrir la vista táctica no la sustituye por un cero ni mide el coste de copiar el resultado. Una vista previa calcula y muestra su propia medición sin alterar la partida. Cada nuevo grafo invalida su medición anterior. Reiniciar o cambiar de oleada limpia la medición de Knapsack; si el dominio sigue activo, la nueva oleada obtiene una nueva medición de Graph Coloring.
+
+Estos valores son duraciones observadas en esa ejecución, no la complejidad teórica T(n), ni un promedio de experimentos. Pueden cambiar con las entradas, la selección aleatoria y la carga del equipo. Los algoritmos originales permanecen intactos. Set Cover sigue pendiente de integración y no se muestra una medición ficticia.
+
+Verificación actual: 77 pruebas pasan. Se revisaron renders de combate, análisis y práctica con las etiquetas de tiempo.

@@ -1,6 +1,6 @@
 """Estado del editor visual. El backtracking del compañero se importa sin cambios."""
 from copy import deepcopy
-from time import perf_counter
+from time import perf_counter_ns
 from graph_coloring import resolver_coloreado
 
 
@@ -75,9 +75,11 @@ class ColoreadoVisual:
     def resolver(self):
         self.invalidar()
         self.seleccion = None
-        inicio = perf_counter()
+        grafo = deepcopy(self.grafo)
         try:
-            colores, cantidad = resolver_coloreado(deepcopy(self.grafo))
+            inicio = perf_counter_ns()
+            colores, cantidad = resolver_coloreado(grafo)
+            tiempo_ms = (perf_counter_ns()-inicio)/1_000_000
             if (set(colores) != set(self.grafo) or
                 any(not isinstance(c,int) or c<1 for c in colores.values()) or
                 cantidad != len(set(colores.values())) or
@@ -86,7 +88,7 @@ class ColoreadoVisual:
             self.coloracion = colores
             self.cantidad = cantidad
             self.paso = len(self.grafo)
-            self.tiempo_ms = (perf_counter()-inicio)*1000
+            self.tiempo_ms = tiempo_ms
             self.mensaje = f'Solución exacta: {cantidad} colores, sin conflictos.'
         except (ValueError, RuntimeError) as error:
             self.error = str(error)

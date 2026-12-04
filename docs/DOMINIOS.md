@@ -18,7 +18,7 @@ Consulta GETO.md para el encuentro inicial de oleadas y FRONTEND_GRAPH_COLORING.
 
 ## Verificación
 
-72 pruebas pasan. Se renderizó la arena con tres enemigos, la descarga simultánea, la vista táctica y el resultado. Esto no verifica audio audible ni fluidez en Tkinter; queda pendiente una partida nativa. La revisión nativa anterior informó `pygame.error: mixer not initialized`.
+77 pruebas pasan. Se renderizó la arena con tres enemigos, la descarga simultánea, la vista táctica y el resultado. Esto no verifica audio audible ni fluidez en Tkinter; queda pendiente una partida nativa. La revisión nativa anterior informó `pygame.error: mixer not initialized`.
 
 ## Imágenes
 

@@ -46,7 +46,7 @@ Use case: stylized-concept. Asset type: transparent sprite atlas for an existing
 
 ## Validación
 
-72 pruebas pasan, incluidos cruces, mínimos 2/3/1, avance entre oleadas, conservación del dominio y vida, golpe garantizado por personaje, victoria, derrota y reinicio. También se simularon victorias con Gojo, Sukuna y Megumi. Se renderizaron el menú, las tres fases, las nueve vistas de análisis, los ataques y el resultado. Queda pendiente verificar fluidez y reproducción audible en una partida nativa.
+77 pruebas pasan, incluidos cruces, mínimos 2/3/1, avance entre oleadas, conservación del dominio y vida, golpe garantizado por personaje, victoria, derrota y reinicio. También se simularon victorias con Gojo, Sukuna y Megumi. Se renderizaron el menú, las tres fases, las nueve vistas de análisis, los ataques y el resultado. Queda pendiente verificar fluidez y reproducción audible en una partida nativa.
 
 ## Composición visual de las oleadas
 
