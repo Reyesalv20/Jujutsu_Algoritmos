@@ -47,7 +47,7 @@ Antes de expandir, el análisis calcula una vista previa independiente sin activ
 
 `graph_coloring.py` y `knapsack.py` siguen sin cambios. `combate_grupal.py` administra formaciones, objetivos, ciclos, evasión y respuestas. `combate.py` conserva los catálogos y la entrada de reglas. `dominio_combate.py` resuelve el grafo y el refuerzo. La interfaz y las capas de dibujo muestran los objetivos y sincronizan los efectos.
 
-72 pruebas pasan, incluidas cobertura por turnos, formación, contraataques de supervivientes, evasión, victoria, derrota, acciones de apoyo, replanteo y reinicio. Se renderizaron la arena, ataque grupal, análisis y resultado. Falta comprobar fluidez y audio en una partida nativa.
+98 pruebas pasan, incluidas cobertura por turnos, formación, contraataques de supervivientes, evasión, victoria, derrota, acciones de apoyo, replanteo y reinicio. Se renderizaron la arena, ataque grupal, análisis y resultado. Falta comprobar fluidez y audio en una partida nativa.
 
 ## Tiempo de ejecución visible
 
@@ -57,6 +57,6 @@ Se usa `time.perf_counter_ns()` justo antes y después de llamar a cada función
 
 Al reutilizar una coloración se conserva la medición original; abrir la vista táctica no la sustituye por un cero ni mide el coste de copiar el resultado. Una vista previa calcula y muestra su propia medición sin alterar la partida. Cada nuevo grafo invalida su medición anterior. Reiniciar o cambiar de oleada limpia la medición de Knapsack; si el dominio sigue activo, la nueva oleada obtiene una nueva medición de Graph Coloring.
 
-Estos valores son duraciones observadas en esa ejecución, no la complejidad teórica T(n), ni un promedio de experimentos. Pueden cambiar con las entradas, la selección aleatoria y la carga del equipo. Los algoritmos originales permanecen intactos. Set Cover sigue pendiente de integración y no se muestra una medición ficticia.
+Estos valores son duraciones observadas en esa ejecución, no la complejidad teórica T(n), ni un promedio de experimentos. Pueden cambiar con las entradas, la selección aleatoria y la carga del equipo. Los algoritmos originales permanecen intactos. Set Cover también está integrado como cerco defensivo y muestra el tiempo de su llamada real; su recorrido se documenta en SET_COVER.md.
 
-Verificación actual: 77 pruebas pasan. Se revisaron renders de combate, análisis y práctica con las etiquetas de tiempo.
+Verificación actual: 98 pruebas pasan. Se revisaron renders de combate, análisis y práctica con las etiquetas de tiempo.

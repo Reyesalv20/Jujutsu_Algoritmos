@@ -1011,20 +1011,26 @@ class Interfaz:
             self.audio.efecto('pestana')
 
     def alternar_patron(self,nombre):
-        if self.animacion or self.combate.cerco_usado or self.combate.cerco is None:return
+        if not self.cerco_editable() or self.combate.cerco is None:return
         self.combate.cerco.alternar(nombre)
         self.cobertura_cambio=time.monotonic()
 
     def resolver_cerco(self):
-        if self.animacion or self.combate.cerco_usado:return
+        if not self.cerco_editable():return
         cerco=self.combate.preparar_cerco()
         if cerco is not None:
             cerco.resolver()
             self.cobertura_cambio=time.monotonic()
 
     def aplicar_cerco(self):
-        if self.animacion:return
+        if not self.cerco_editable():return
         if self.combate.aplicar_cerco():
             self.cobertura_cambio=time.monotonic()
             self.audio.efecto('energia')
             self.panel='Knapsack'
+
+    def cerco_editable(self):
+        g=self.combate
+        return (g.grupal and not g.terminado and not g.oleada_completa and not g.cerco_usado
+                and self.animacion is None and self.dominio is None
+                and getattr(self,'analisis',None) is None)

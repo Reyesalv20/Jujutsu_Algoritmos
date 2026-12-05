@@ -57,3 +57,46 @@ for caso, (zonas, ataques) in casos.items():
 | Disjuntos | 10 | 10 | 0.001826901 | 10 | Ninguna | 10, uno por zona |
 
 En los dos primeros casos, ningún ataque cubre todas las zonas y existe una pareja que sí las cubre. En el parcial, `centro` cubre las dos zonas alcanzables. En el disjunto, quitar cualquiera de los diez ataques deja su zona pendiente. Los tiempos corresponden a una ejecución local y pueden variar entre equipos.
+
+## Integración en el videojuego: cerco de contención
+
+El módulo del compañero ya está integrado en el combate tras el merge `ba2d18e`. Su estrategia exacta se conserva intacta. `juego/cobertura.py` adapta y valida la salida; `juego/vista_cobertura.py` presenta el plan y los efectos. Las reglas de recursos y protección viven en `juego/combate_grupal.py`.
+
+### Modelo y objetivo
+
+- Universo: rutas de contraataque de los enemigos vivos, identificadas con sus nombres.
+- Conjuntos disponibles: seis patrones geométricos de barrera (norte, sur, oeste, este, central y exterior). Cada patrón cubre un subconjunto de rutas según la posición de las criaturas.
+- Objetivo: cubrir el universo usando el menor número de patrones, todos con el mismo coste de un sello.
+
+Los patrones son recursos tácticos del prototipo, no técnicas canónicas nuevas de Gojo, Sukuna o Megumi. No se altera el daño de sus técnicas ni se convierten los colores de Graph Coloring en defensa.
+
+### Recorrido en pantalla
+
+1. Abrir **Set Cover** durante una oleada.
+2. Pulsar **Optimizar con Set Cover**. Se muestran los patrones elegidos, rutas cubiertas y pendientes, coste y tiempo de ejecución.
+3. También se puede seleccionar manualmente una cobertura parcial. Una selección manual no se presenta como óptima.
+4. Pulsar **Desplegar cerco**. Se gastan los sellos y la pantalla vuelve a Knapsack; los escudos indican qué rutas están preparadas.
+5. Elegir técnicas y ejecutar una acción ofensiva. Tras el ataque, el cerco intercepta la respuesta de los enemigos cubiertos que hayan sobrevivido. Las rutas no cubiertas responden normalmente; la defensa de técnicas se aplica al daño restante.
+6. La protección se consume con esa acción ofensiva, incluso si el ataque fue esquivado. No se activa ni consume con un turno solo de curación o defensa.
+
+Hay **cuatro sellos para todo el encuentro**, un coste de un sello por patrón y **una activación por oleada**. Conservar patrones permite reservar recursos para fases posteriores. En las oleadas iniciales de Geto el mínimo actual es dos patrones; contra el jefe final basta uno. No hay cobertura activada hasta confirmar el despliegue. Un plan vacío, obsoleto, inválido o por encima del presupuesto no gasta recursos.
+
+Al avanzar de oleada se limpia el cerco anterior y se conservan los sellos restantes. Reiniciar restaura los cuatro sellos. El plan usado puede consultarse, pero se distingue **preparado** de **consumido**: un cerco agotado no vuelve a dibujar escudos activos. No se puede editar o desplegar durante una animación, una expansión, el análisis táctico o una partida terminada.
+
+### Medición y garantías
+
+La duración se mide con `perf_counter_ns()` alrededor de la llamada real a `resolver_set_cover`, antes de validar su salida y dibujar la interfaz. Se presenta en milisegundos con seis decimales. El tiempo no incluye las animaciones, la construcción de patrones ni el dibujo.
+
+Una solución parcial informa las rutas pendientes; no se muestra como cobertura completa. El algoritmo exacto minimiza el número de conjuntos para cubrir las rutas alcanzables, según su contrato original. La protección no requiere desplegar el dominio ofensivo.
+
+### Relación entre los tres algoritmos
+
+| Algoritmo | Decisión | Consecuencia |
+|---|---|---|
+| Knapsack | Qué técnicas usar bajo el límite de energía | Daño base de la acción |
+| Graph Coloring | Qué objetivos pueden recibir una misma descarga | Grupos ofensivos por turno dentro del dominio |
+| Set Cover | Qué patrones cubren las rutas enemigas | Protección de una acción ofensiva con el mínimo gasto de sellos |
+
+### Validación posterior al merge
+
+98 pruebas pasan. Incluyen las ocho pruebas originales del compañero, las mediciones, la cobertura manual y exacta, la protección parcial y completa, consumo de un solo uso, recursos compartidos, reinicio, cambios de oleada y recorrido de la interfaz. Se simularon victorias usando los tres algoritmos con Gojo, Sukuna y Megumi. Se renderizaron el panel y la intercepción. Falta verificar fluidez y audio en una partida de escritorio.

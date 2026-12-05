@@ -6,18 +6,13 @@
 
 ## 1. Estado actual del proyecto
 
-La aplicación ya incluye selección de Gojo, Sukuna y Megumi, tres rivales (Jogo, Hanami y Mahito), combate por turnos, música, animaciones y pantallas de victoria y derrota.
+Actualizado tras la integración de Set Cover (merge `ba2d18e`). Los tres módulos están conectados:
 
-El único algoritmo conectado actualmente es Knapsack, en `knapsack.py`, mediante:
+- Knapsack conserva la heurística aleatoria de Ruth y su contrato de técnicas, daño y energía.
+- Graph Coloring conserva el backtracking exacto, con colores enteros desde 1, y organiza descargas ofensivas por grupos.
+- Set Cover conserva la búsqueda exacta del compañero, obtiene el mínimo de patrones y permite preparar un cerco para interceptar rutas enemigas.
 
-```python
-resolver_knapsack(tecnicas, energia_maxima)
-# Retorna: (nombres_elegidos, danio_total, energia_usada)
-```
-
-Las pestañas **Set Cover** y **Graph Coloring** todavía muestran escenarios ilustrativos. No ejecutan sus algoritmos ni afectan al combate. Sus resultados se conectarán después de recibir y revisar los módulos.
-
-No necesitan rehacer su algoritmo ni trabajar en los dibujos, canciones o animaciones. Su primera responsabilidad es entregar una función independiente, datos de ejemplo y una explicación de su estrategia.
+La interfaz incluye el encuentro de Geto con dos oleadas, el encuentro alternativo de maldiciones y mediciones de los tres algoritmos. Consulta SET_COVER.md, GETO.md y FRONTEND_GRAPH_COLORING.md para las reglas implementadas. Las secciones siguientes conservan las propuestas y la lista de entrega originales como referencia del equipo; los contratos efectivos son los de los módulos ya integrados.
 
 ## 2. Distribución de archivos
 
@@ -198,7 +193,7 @@ Medir el algoritmo sin incluir la creación de la ventana, los dibujos, las anim
 6. Probar cada módulo por separado y después en la misma aplicación.
 7. Acordar con el equipo qué consecuencia tendrá cada desafío dentro de la partida.
 
-**La consecuencia de Set Cover y Graph Coloring sobre el combate todavía no está implementada.** Proponemos que cubrir zonas y organizar energías sean etapas previas al ataque, con requisitos o puntuaciones propios. Debemos confirmar esa regla juntas/os antes de cambiar la victoria, la derrota o el daño.
+**Consecuencias implementadas:** Set Cover permite preparar cobertura defensiva por una acción ofensiva, con un presupuesto de sellos; Graph Coloring organiza qué enemigos reciben cada descarga del dominio. Las reglas concretas y sus adaptaciones de diseño están documentadas en SET_COVER.md y GETO.md.
 
 No convertir arbitrariamente un número de color en daño ni usar la cantidad de ataques como energía. Cada problema debe conservar su definición. Los tres algoritmos deben seguir pudiendo ejecutarse sin la interfaz.
 

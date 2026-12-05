@@ -13,6 +13,7 @@ def dibujar_panel(ui,w):
         ui.texto(48,588,'Cerco disponible al comenzar una oleada.',15,'#a0afc6')
         ui.boton(w-278,655,250,45,'Volver a las técnicas',lambda:ui.cambiar_panel('Knapsack'))
         return
+    permitido=ui.cerco_editable()
     ancho=(w-374)/3
     for i,(nombre,cobertura) in enumerate(c.ataques.items()):
         x=28+(i%3)*(ancho+12);y=570+(i//3)*67
@@ -22,22 +23,25 @@ def dibujar_panel(ui,w):
         ui.caja(x,y,3,59,tono)
         ui.texto(x+12,y+9,('● ' if activo else '○ ')+nombre,11,'#edf3fc',True)
         ui.texto(x+12,y+33,'Cubre: '+(', '.join(sorted(cobertura)) or 'sin rutas'),9,tono,width=int(ancho-22))
-        if not g.cerco_usado and not ui.animacion and cobertura:
+        if permitido and cobertura:
             ui.acciones.append((x,y,x+ancho,y+59,lambda n=nombre:ui.alternar_patron(n)))
     x=w-278
     ui.texto(x,574,f'RESERVAS: {g.sellos} SELLOS',12,'#85dfbc',True)
     ui.texto(x,596,f'Coste: {len(c.elegidos)} · Cobertura: {len(c.cubiertos)}/{len(c.universo)}',10,'#a0afc6')
-    permitido=not ui.animacion and not g.terminado and not g.oleada_completa and not g.cerco_usado
     ui.boton(x,612,250,30,'Optimizar con Set Cover',ui.resolver_cerco,True,habilitado=permitido)
     ui.texto(x,645,'Set Cover: '+formatear_tiempo(c.tiempo_ms),9,'#85dfbc')
     aplicar=permitido and not c.error and 0<len(c.elegidos)<=g.sellos and bool(c.cubiertos)
-    ui.boton(x,663,250,37,'Cerco preparado ✓' if g.cerco_usado else 'Desplegar cerco →',ui.aplicar_cerco,habilitado=aplicar)
+    etiqueta=('Cerco preparado ✓' if g.barrera_objetivos else 'Cerco consumido') if g.cerco_usado else 'Desplegar cerco →'
+    ui.boton(x,663,250,37,etiqueta,ui.aplicar_cerco,habilitado=aplicar)
     if c.error:
         estado='No se pudo validar el plan: '+c.error
     elif g.cerco_usado:
-        estado='Cerco usado en esta oleada. Regresa a Knapsack y lanza tu siguiente ataque.'
+        estado=('CERCO PREPARADO · Protege las rutas cubiertas durante tu próxima acción ofensiva.' if g.barrera_objetivos else
+                'CERCO CONSUMIDO · La protección terminó. Podrás desplegar otro en la siguiente oleada.')
     elif len(c.elegidos)>g.sellos:
         estado='Reservas insuficientes. Selecciona menos patrones para una protección parcial.'
+    elif c.exacta and c.pendientes:
+        estado='Cobertura parcial · Rutas inalcanzables: '+', '.join(sorted(c.pendientes))
     elif c.exacta and not c.pendientes:
         estado=f'Óptimo exacto: {len(c.elegidos)} patrones cubren las {len(c.universo)} rutas. Cada patrón cuesta un sello.'
     else:
@@ -49,7 +53,7 @@ def dibujar_panel(ui,w):
 def dibujar_cerco(ui,w):
     g=ui.combate
     if not g.grupal:return
-    mostrando=ui.panel=='Set Cover' and g.cerco is not None
+    mostrando=ui.panel=='Set Cover' and g.cerco is not None and not g.cerco_usado
     cubiertos=g.cerco.cubiertos if mostrando else g.barrera_objetivos
     bloqueados=g.ultimos_protegidos if ui.animacion else []
     if not cubiertos and not bloqueados:return

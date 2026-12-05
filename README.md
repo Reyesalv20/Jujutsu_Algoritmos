@@ -13,15 +13,17 @@ Requiere Python 3 y Tkinter en una sesión de escritorio. Pillow carga los recur
 
 ## Demo
 
-Selecciona Gojo, Sukuna o Megumi y comienza el exorcismo. Por ahora todos usan las técnicas de Gojo. Selecciona técnicas o pide una sugerencia con Knapsack y pulsa Liberar técnica. Cada turno tienes 100 de energía. Elige Jogo, Hanami o Mahito con el botón Rival; cada uno tiene vida, daño y contraataque propios. Reiniciar permite volver a jugar.
+Selecciona Gojo, Sukuna o Megumi y comienza el exorcismo. Cada personaje tiene ocho acciones propias. El encuentro inicial es Geto, con dos oleadas y un jefe final; el menú permite alternar con Jogo, Hanami y Mahito. Knapsack sugiere técnicas bajo 100 de energía; Set Cover prepara un cerco defensivo con el mínimo de patrones; Graph Coloring organiza los grupos ofensivos del dominio. Reiniciar restaura el combate y los recursos.
 
 Hay auras, partículas, carga de energía, impacto, número de daño y sacudida de pantalla. La música provisional es una instrumental original; no es la canción del opening. Cargar canción permite usar un MP3, OGG o WAV local. La música comienza automáticamente al abrir el juego y puede apagarse con Música: ON/OFF. La elección de apagarla se respeta al cambiar de pantalla o personaje. Hay controles de música, silencio y volumen.
 
-Set Cover y Graph Coloring muestran escenarios de ejemplo: todavía no están conectados a los módulos de los compañeros.
+Los tres algoritmos están conectados y muestran su tiempo de ejecución. Para Set Cover: abrir la pestaña, optimizar y desplegar el cerco; después lanzar el ataque desde Knapsack. Consulta [SET_COVER.md](docs/SET_COVER.md) para cobertura, sellos y límites.
 
 ## Organización
 
-- `knapsack.py`: heurística de Ruth; no se reemplazó su estrategia.
+- `knapsack.py`: heurística aleatoria de Ruth, conservada.
+- `set_cover.py`: búsqueda exacta del compañero para la cobertura.
+- `graph_coloring.py`: backtracking exacto del compañero para el coloreado.
 - `juego/combate.py`: estado y reglas provisionales.
 - `juego/interfaz.py`: interfaz y animaciones.
 - `juego/audio.py`: música y efectos.
@@ -53,7 +55,7 @@ El menú usa `songs/Intro 1.mp3`; Cambiar intro alterna con `Intro 2.mp3`. Al co
 
 ## Final del combate
 
-Después de terminar la última animación aparece una pantalla de VICTORIA si el rival llega a 0 de vida o DERROTA si el jugador llega a 0. Muestra la causa, la vida restante y los turnos jugados. Jugar de nuevo o Reintentar reinicia el combate contra el mismo rival; Elegir personaje y rival vuelve al menú. El sonido de resultado se reproduce una sola vez y respeta el silencio.
+Después de la última animación aparece VICTORIA al derrotar al jefe final (o a todos los enemigos en el encuentro alternativo), o DERROTA si el jugador llega a 0 de vida. Muestra la causa, la vida restante y los turnos jugados. Jugar de nuevo o Reintentar reinicia el combate contra el mismo rival; Elegir personaje y rival vuelve al menú. El sonido de resultado se reproduce una sola vez y respeta el silencio.
 
 ## Geto, oleadas y dominio
 
