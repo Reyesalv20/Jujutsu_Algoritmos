@@ -1,5 +1,6 @@
 """Propagación del ataque por grupos de zonas sin interferencia."""
 
+from graph_coloring_comunidad import resolver_coloreado_comunidad
 from graph_coloring import resolver_coloreado
 from time import perf_counter_ns
 
@@ -32,11 +33,13 @@ class DominioCombate:
         self.fases = 0
         self.tiempo_ms = None
         self.activo = False
+        self.metodo = 'propio'
 
     def organizar(self):
         if not self.colores:
             inicio = perf_counter_ns()
-            self.colores, self.fases = resolver_coloreado(self.grafo)
+            resolver = resolver_coloreado if self.metodo == 'propio' else resolver_coloreado_comunidad
+            self.colores, self.fases = resolver(self.grafo)
             self.tiempo_ms = (perf_counter_ns()-inicio)/1_000_000
 
     def activar(self):

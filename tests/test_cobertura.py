@@ -14,13 +14,13 @@ class CoberturaTest(unittest.TestCase):
         self.assertTrue(g.aplicar_cerco())
         return c
 
-    def test_optimo_de_dos_patrones_cubre_oleadas(self):
+    def test_optimo_varia_segun_formacion(self):
         for oleada,n in ((0,5),(1,8),(2,1)):
             g=self.crear();g.oleada=oleada;g.reiniciar_grupo()
             c=g.preparar_cerco();c.resolver()
             self.assertEqual(len(c.universo),n)
             self.assertEqual(c.pendientes,set())
-            self.assertEqual(len(c.elegidos),1 if n==1 else 2)
+            self.assertEqual(len(c.elegidos),{5:2,8:3,1:1}[n])
             self.assertTrue(c.exacta)
 
     def test_medicion_solo_del_algoritmo_y_datos_preservados(self):
@@ -93,3 +93,23 @@ class CoberturaTest(unittest.TestCase):
         self.assertEqual(g.ultimo_bloqueado,7)
         self.assertEqual(g.ultimo_contraataque,10)
         self.assertEqual(g.vida,90)
+
+    def test_norte_y_sur_no_cubren_toda_la_oleada(self):
+        for oleada in (0,1):
+            g=self.crear();g.oleada=oleada;g.reiniciar_grupo()
+            c=g.preparar_cerco()
+            self.assertTrue(c.universo-(c.ataques['Manto norte'] | c.ataques['Manto sur']))
+
+    def test_minimo_con_bajas_contra_oraculo_en_todas_las_subformaciones(self):
+        from itertools import combinations
+        g=self.crear();g.oleada=1;g.reiniciar_grupo()
+        for mascara in range(1 << 8):
+            vivos=[i for i in range(8) if mascara & (1 << i)]
+            c=Cerco(g.objetivos,vivos);c.resolver()
+            conjuntos=list(c.ataques.values())
+            minimo=next(k for k in range(7) if any(
+                set().union(*grupo)==c.universo
+                for grupo in combinations(conjuntos,k)))
+            self.assertEqual(len(c.elegidos),minimo)
+            self.assertFalse(c.pendientes)
+            self.assertTrue(all(z <= c.universo for z in conjuntos))

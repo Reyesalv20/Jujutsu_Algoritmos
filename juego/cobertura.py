@@ -2,7 +2,6 @@
 from copy import deepcopy
 from time import perf_counter_ns
 from set_cover import resolver_set_cover
-from juego.encuentro_geto import posiciones_geto
 
 PATRONES = ('Manto norte','Manto sur','Abanico oeste','Abanico este','Cerco central','Lazo exterior')
 
@@ -11,21 +10,29 @@ class Cerco:
     def __init__(self, objetivos, vivos, geto=True):
         self.universo={objetivos[i]['nombre'] for i in vivos}
         self.firma=tuple(vivos)
-        posiciones=posiciones_geto(1,len(objetivos)) if geto else [(x,240) for x in (.50,.69,.87)]
-        self.ataques={p:set() for p in PATRONES}
-        for i in vivos:
-            nombre=objetivos[i]['nombre'];x,y=posiciones[i]
-            if y<220:self.ataques[PATRONES[0]].add(nombre)
-            else:self.ataques[PATRONES[1]].add(nombre)
-            if x<=.72:self.ataques[PATRONES[2]].add(nombre)
-            if x>=.62:self.ataques[PATRONES[3]].add(nombre)
-            if .58<=x<=.85:self.ataques[PATRONES[4]].add(nombre)
-            else:self.ataques[PATRONES[5]].add(nombre)
+        # Sectores de anclaje de cada formación: se intersectan con los vivos.
+        # Ningún patrón cubre una fila completa por definición.
+        formaciones = {
+            5: ((0, 1), (3, 4), (0, 2), (2, 4), (1, 2, 3), (0, 4)),
+            8: ((0, 1, 4), (2, 3, 7), (0, 4, 5), (3, 6, 7),
+                (1, 2, 6), (4, 5, 7)),
+            3: ((0,), (2,), (0, 1), (1, 2), (1,), (0, 2)),
+            1: ((0,), (), (), (), (0,), ()),
+        }
+        if len(objetivos) not in formaciones:
+            raise ValueError('Formación de cerco no definida.')
+        sectores = formaciones[len(objetivos)]
+        vivos_set = set(vivos)
+        self.ataques = {
+            patron: {objetivos[i]['nombre'] for i in indices if i in vivos_set}
+            for patron, indices in zip(PATRONES, sectores)
+        }
         self.elegidos=[]
         self.pendientes=set(self.universo)
         self.tiempo_ms=None
         self.error=None
         self.exacta=False
+        self.metodo='manual'
         self.revision=0
 
     @property
@@ -38,6 +45,7 @@ class Cerco:
         else:self.elegidos.append(nombre)
         self.pendientes=self.universo-self.cubiertos
         self.exacta=False
+        self.metodo='manual'
         self.error=None
         self.revision+=1
 
@@ -62,6 +70,7 @@ class Cerco:
             self.pendientes=set(pendientes)
             self.tiempo_ms=duracion
             self.exacta=True
+            self.metodo='propio'
         except (ValueError,RuntimeError,TypeError) as error:
             self.error=str(error)
         self.revision+=1

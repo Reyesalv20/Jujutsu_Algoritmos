@@ -60,3 +60,9 @@ Después de la última animación aparece VICTORIA al derrotar al jefe final (o 
 ## Geto, oleadas y dominio
 
 El encuentro inicial enfrenta al jugador con Geto: cinco maldiciones, después ocho y finalmente el jefe. El menú conserva como alternativa a Jogo, Hanami y Mahito. Graph Coloring agrupa los objetivos cuyas rutas de descarga no se cruzan; cada turno ofensivo alcanza a un grupo. Knapsack elige las técnicas con la energía disponible. Gojo y Sukuna tienen golpe garantizado dentro de su dominio; el dominio incompleto de Megumi conserva la evasión. Consulta [GETO.md](docs/GETO.md) para reglas, fuentes, arte y validación.
+
+### Comparación de Knapsack
+
+En **Knapsack → Comparar heurísticas** puedes ejecutar la búsqueda aleatoria propia y el voraz modificado de la comunidad con el mismo catálogo y energía, comparar daño y tiempo y usar cualquiera de sus selecciones en combate. [Fuente, garantía, T(n) y protocolo de comparación](docs/KNAPSACK_COMPARACION.md).
+
+Set Cover y Graph Coloring también incluyen comparación entre el método exacto propio y una referencia voraz publicada, con tiempo, calidad y aplicación del plan al combate. Consulta [uso, fuentes, garantías y T(n)](docs/COMPARACIONES_TACTICAS.md).

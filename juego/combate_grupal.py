@@ -26,6 +26,7 @@ class CombateGrupal:
         self.barrera_objetivos = set()
         self.ultimos_protegidos = []
         self.ultimo_bloqueado = 0
+        self.comparacion_knapsack = None
         self.tiempo_knapsack_ms = None
         self.vidas_enemigos = [o['vida'] for o in self.objetivos] if self.encuentro == 'geto' else [135,162,180]
         self.maximos_enemigos = list(self.vidas_enemigos)

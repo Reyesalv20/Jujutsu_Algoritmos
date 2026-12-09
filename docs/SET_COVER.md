@@ -65,7 +65,7 @@ El módulo del compañero ya está integrado en el combate tras el merge `ba2d18
 ### Modelo y objetivo
 
 - Universo: rutas de contraataque de los enemigos vivos, identificadas con sus nombres.
-- Conjuntos disponibles: seis patrones geométricos de barrera (norte, sur, oeste, este, central y exterior). Cada patrón cubre un subconjunto de rutas según la posición de las criaturas.
+- Conjuntos disponibles: seis patrones geométricos de barrera (norte, sur, oeste, este, central y exterior). Cada patrón enlaza sectores concretos de la formación y muestra las maldiciones que protege. Las coberturas se superponen y cambian entre formaciones; norte y sur no son filas completas.
 - Objetivo: cubrir el universo usando el menor número de patrones, todos con el mismo coste de un sello.
 
 Los patrones son recursos tácticos del prototipo, no técnicas canónicas nuevas de Gojo, Sukuna o Megumi. No se altera el daño de sus técnicas ni se convierten los colores de Graph Coloring en defensa.
@@ -79,7 +79,7 @@ Los patrones son recursos tácticos del prototipo, no técnicas canónicas nueva
 5. Elegir técnicas y ejecutar una acción ofensiva. Tras el ataque, el cerco intercepta la respuesta de los enemigos cubiertos que hayan sobrevivido. Las rutas no cubiertas responden normalmente; la defensa de técnicas se aplica al daño restante.
 6. La protección se consume con esa acción ofensiva, incluso si el ataque fue esquivado. No se activa ni consume con un turno solo de curación o defensa.
 
-Hay **cuatro sellos para todo el encuentro**, un coste de un sello por patrón y **una activación por oleada**. Conservar patrones permite reservar recursos para fases posteriores. En las oleadas iniciales de Geto el mínimo actual es dos patrones; contra el jefe final basta uno. No hay cobertura activada hasta confirmar el despliegue. Un plan vacío, obsoleto, inválido o por encima del presupuesto no gasta recursos.
+Hay **cuatro sellos para todo el encuentro**, un coste de un sello por patrón y **una activación por oleada**. Conservar patrones permite reservar recursos para fases posteriores. Con todos los enemigos vivos, la primera oleada requiere dos patrones, la segunda tres y el jefe uno. Norte y sur juntos no cubren ninguna de las dos oleadas completas. Las bajas reducen el universo y pueden cambiar el mínimo. Los cuatro sellos no alcanzan para proteger por completo todas las fases: se puede reservar el cerco, esperar a reducir enemigos o desplegar cobertura parcial manual. No hay cobertura activada hasta confirmar el despliegue. Un plan vacío, obsoleto, inválido o por encima del presupuesto no gasta recursos.
 
 Al avanzar de oleada se limpia el cerco anterior y se conservan los sellos restantes. Reiniciar restaura los cuatro sellos. El plan usado puede consultarse, pero se distingue **preparado** de **consumido**: un cerco agotado no vuelve a dibujar escudos activos. No se puede editar o desplegar durante una animación, una expansión, el análisis táctico o una partida terminada.
 

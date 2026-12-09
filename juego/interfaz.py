@@ -507,13 +507,20 @@ class Interfaz:
             self.boton(28+i*180, 521, 171, 34, ('Dominio activo' if g.dominio.activo else 'Expandir dominio') if panel=='Graph Coloring' else panel,
                        lambda p=panel: self.cambiar_panel(p), self.panel == panel,
                        habilitado=not (panel=='Graph Coloring' and g.dominio.activo))
+        if self.panel != 'Set Cover':
+            self.boton(w-530,521,220,34,'Comparar Graph Coloring',lambda:self.comparar_otro('Graph Coloring'),habilitado=not self.animacion and self.dominio is None)
         self.boton(w-300, 521, 130, 34, 'Otro personaje', self.volver)
         self.boton(w-160, 521, 132, 34, 'Reiniciar', self.comenzar)
         if self.panel == 'Knapsack':
             self.panel_tecnicas(w)
+        elif self.panel == 'Comparación':
+            self.panel_comparacion_knapsack(w)
+        elif self.panel == 'Comparación táctica':
+            self.panel_comparacion_tactica(w)
         else:
             dibujar_panel_cobertura(self,w)
-        self.controles_dominio(w)
+        if self.panel not in ('Comparación', 'Comparación táctica'):
+            self.controles_dominio(w)
         self.texto(28, 795, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def panel_tecnicas(self, w):
@@ -546,7 +553,112 @@ class Interfaz:
             self.boton(x,655,250,45,'Enfrentar a Geto →' if g.oleada==1 else 'Siguiente oleada →',self.siguiente_oleada,True,habilitado=not self.animacion)
         else:
             self.boton(x,655,250,45,'LIBERAR TÉCNICA  →',self.atacar,True,listo and bool(g.elegidas) and energia<=100)
-        self.texto(28, 717, 'Knapsack busca daño. Puedes añadir defensa o curación manualmente · 100 intentos, sin garantía de óptimo.', 11, MUTED)
+        self.boton(28,710,240,30,'Comparar heurísticas ↗',self.comparar_heuristicas,habilitado=listo)
+        self.texto(285,719,'Knapsack busca daño; añade apoyo manualmente. La búsqueda aleatoria no garantiza el óptimo.',10,MUTED,width=int(w-320))
+
+    def comparar_heuristicas(self):
+        if (self.animacion or self.dominio is not None or getattr(self,'analisis',None) is not None):
+            return
+        if self.combate.comparar_knapsack():
+            self.panel='Comparación'
+
+    def usar_heuristica(self, metodo):
+        if self.animacion or self.dominio is not None or getattr(self,'analisis',None) is not None:
+            return
+        if self.combate.usar_comparacion_knapsack(metodo):
+            self.panel='Knapsack'
+
+    def panel_comparacion_knapsack(self,w):
+        g=self.combate
+        resultados=g.comparacion_knapsack
+        if not resultados:
+            self.panel='Knapsack'
+            return
+        ancho=(w-68)/2
+        for i,(metodo,titulo,nota) in enumerate((
+                ('propio','NUESTRO · Búsqueda aleatoria','100 intentos · Sin garantía de óptimo'),
+                ('comunidad','COMUNIDAD · Voraz modificado','Densidad + mejor técnica · Garantía: al menos OPT/2'))):
+            r=resultados[metodo];x=28+i*(ancho+12)
+            self.caja(x,570,ancho,164,'#191620',TEAL if i else '#c196ff')
+            self.texto(x+12,580,titulo,12,WHITE,True)
+            self.texto(x+12,604,f"{r['danio']} DAÑO BASE · {r['energia']}/100 EN · {formatear_tiempo(r['tiempo_ms'])}",11,TEAL)
+            self.texto(x+12,627,', '.join(r['nombres']) or 'Sin técnicas',10,WHITE,width=int(ancho-24))
+            self.texto(x+12,669,nota,9,MUTED,width=int(ancho-24))
+            self.boton(x+12,693,ancho-24,29,'Usar esta selección',lambda m=metodo:self.usar_heuristica(m),habilitado=not g.terminado and not getattr(g,'oleada_completa',False))
+        self.boton(28,740,220,30,'Comparar de nuevo',self.comparar_heuristicas)
+        self.boton(260,740,220,30,'Volver a las técnicas',lambda:self.cambiar_panel('Knapsack'))
+        self.texto(500,748,'Misma entrada · Una medición por método; el tiempo puede variar.',9,MUTED,width=int(w-525))
+
+    def comparar_otro(self, tipo):
+        from copy import deepcopy
+        from juego.comparacion_algoritmos import comparar
+        if self.animacion or self.dominio is not None or getattr(self,'analisis',None) is not None:
+            return
+        g=self.combate
+        if g.terminado or getattr(g,'oleada_completa',False):
+            return
+        if tipo == 'Set Cover':
+            if not self.cerco_editable():return
+            c=g.preparar_cerco()
+            entrada=(set(c.universo),deepcopy(c.ataques))
+        else:
+            entrada=(deepcopy(g.dominio.grafo),)
+        contador=getattr(self,'comparaciones_tacticas',0)
+        resultados=comparar(tipo,entrada,invertir=bool(contador%2))
+        self.comparaciones_tacticas=contador+1
+        self.comparacion_tactica=(tipo,entrada,resultados)
+        self.panel='Comparación táctica'
+
+    def usar_comparacion_tactica(self, metodo):
+        if self.animacion or self.dominio is not None or getattr(self,'analisis',None) is not None:return
+        from copy import deepcopy
+        datos=getattr(self,'comparacion_tactica',None)
+        if not datos:return
+        tipo,entrada,resultados=datos
+        g=self.combate
+        if metodo not in resultados or g.terminado or getattr(g,'oleada_completa',False):return
+        r=resultados[metodo]
+        if tipo=='Set Cover':
+            if not self.cerco_editable():return
+            c=g.preparar_cerco()
+            if entrada!=(c.universo,c.ataques):return
+            c.elegidos=list(r['salida'][0]);c.pendientes=set(r['salida'][1])
+            c.tiempo_ms=r['tiempo_ms'];c.exacta=metodo=='propio';c.metodo=metodo;c.error=None;c.revision+=1
+            self.cobertura_cambio=time.monotonic()
+            self.panel='Set Cover'
+        else:
+            if entrada[0]!=g.dominio.grafo or getattr(g,'cola_descargas',[]):return
+            g.dominio.colores=deepcopy(r['salida'][0]);g.dominio.fases=r['salida'][1]
+            g.dominio.tiempo_ms=r['tiempo_ms'];g.dominio.metodo=metodo
+            self.panel='Knapsack'
+            g.mensaje='Plan del dominio aplicado: '+('exacto propio.' if metodo=='propio' else 'voraz de la comunidad; puede usar más descargas.')
+
+    def panel_comparacion_tactica(self,w):
+        tipo,entrada,resultados=self.comparacion_tactica
+        g=self.combate;ancho=(w-68)/2
+        for i,metodo in enumerate(('propio','comunidad')):
+            r=resultados[metodo];salida=r['salida'];x=28+i*(ancho+12)
+            self.caja(x,570,ancho,164,'#191620',TEAL if i else '#c196ff')
+            titulo='NUESTRO · Búsqueda exacta' if i==0 else 'COMUNIDAD · '+('Máxima cobertura adicional' if tipo=='Set Cover' else 'Primer color disponible')
+            self.texto(x+12,580,titulo,12,WHITE,True)
+            cantidad=len(salida[0]) if tipo=='Set Cover' else salida[1]
+            unidad='SELLOS' if tipo=='Set Cover' else 'DESCARGAS'
+            self.texto(x+12,604,f"{cantidad} {unidad} · {formatear_tiempo(r['tiempo_ms'])}",11,TEAL)
+            if tipo=='Set Cover':
+                detalle=', '.join(salida[0]) or 'Sin patrones'
+                nota=f"Pendientes: {len(salida[1])} · Reservas: {g.sellos} · "+('Mínimo exacto' if i==0 else 'Sin mínimo garantizado')
+            else:
+                detalle=' · '.join(str(c)+': '+', '.join(n for n in salida[0] if salida[0][n]==c) for c in range(1,cantidad+1)) or 'Grafo vacío'
+                nota='Sin conflictos · '+('Mínimo exacto' if i==0 else 'No garantiza el mínimo')
+            self.texto(x+12,627,detalle,10,WHITE,width=int(ancho-24))
+            if tipo=='Set Cover' and len(salida[0])>g.sellos:
+                nota+=' · No alcanza la reserva'
+            self.texto(x+12,669,nota,9,MUTED,width=int(ancho-24))
+            permitido=(self.cerco_editable() if tipo=='Set Cover' else not getattr(g,'cola_descargas',[]))
+            self.boton(x+12,693,ancho-24,29,'Usar este plan' if permitido else 'Disponible al terminar el ciclo',lambda m=metodo:self.usar_comparacion_tactica(m),habilitado=permitido)
+        self.boton(28,740,220,30,'Comparar de nuevo',lambda:self.comparar_otro(tipo))
+        self.boton(260,740,220,30,'Volver',lambda:self.cambiar_panel('Set Cover' if tipo=='Set Cover' else 'Knapsack'))
+        self.texto(500,748,'Menos sellos o descargas es mejor · Una medición por método.',9,MUTED,width=int(w-525))
 
     def efecto_ataque(self, w):
         t = self.reloj_turno()

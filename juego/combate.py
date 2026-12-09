@@ -1,4 +1,6 @@
 """Reglas provisionales del combate; no depende de la interfaz gráfica."""
+from copy import deepcopy
+from knapsack_comunidad import resolver_knapsack_comunidad
 from knapsack import resolver_knapsack
 from time import perf_counter_ns
 from juego.villanos import VILLANOS
@@ -38,6 +40,8 @@ class Combate(CombateGrupal):
 
     def reiniciar(self):
         self.dominio = DominioCombate(self.indice_villano)
+        self.comparacion_knapsack = None
+        self.comparaciones_knapsack = 0
         self.tiempo_knapsack_ms = None
         self.ultimo_danio = 0
         self.ultima_cura = 0
@@ -79,6 +83,35 @@ class Combate(CombateGrupal):
             self.tiempo_knapsack_ms = (perf_counter_ns()-inicio)/1_000_000
             self.elegidas = set(nombres)
             self.mensaje = "Sugerencia aleatoria lista. Puedes modificarla antes de atacar; no garantiza el óptimo."
+
+    def comparar_knapsack(self):
+        if self.terminado or getattr(self, 'oleada_completa', False):
+            return False
+        tecnicas = self.tecnicas
+        metodos = [('propio', resolver_knapsack), ('comunidad', resolver_knapsack_comunidad)]
+        if self.comparaciones_knapsack % 2:
+            metodos.reverse()
+        resultados = {}
+        for nombre, resolver in metodos:
+            entrada = deepcopy(tecnicas)
+            inicio = perf_counter_ns()
+            nombres, danio, energia = resolver(entrada, 100)
+            tiempo = (perf_counter_ns() - inicio) / 1_000_000
+            resultados[nombre] = dict(nombres=nombres, danio=danio, energia=energia, tiempo_ms=tiempo)
+        self.comparacion_knapsack = resultados
+        self.comparaciones_knapsack += 1
+        return True
+
+    def usar_comparacion_knapsack(self, metodo):
+        if (self.terminado or getattr(self, 'oleada_completa', False)
+                or not self.comparacion_knapsack or metodo not in self.comparacion_knapsack):
+            return False
+        resultado = self.comparacion_knapsack[metodo]
+        self.elegidas = set(resultado['nombres'])
+        if metodo == 'propio':
+            self.tiempo_knapsack_ms = resultado['tiempo_ms']
+        self.mensaje = 'Selección aplicada: '+('búsqueda aleatoria.' if metodo == 'propio' else 'voraz modificado de la comunidad.')
+        return True
 
     def atacar(self):
         if self.grupal:

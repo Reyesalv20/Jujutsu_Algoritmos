@@ -3,6 +3,7 @@ from copy import deepcopy
 from itertools import combinations
 import math
 from time import perf_counter_ns
+from graph_coloring_comunidad import resolver_coloreado_comunidad
 from graph_coloring import resolver_coloreado
 from juego.medicion import formatear_tiempo
 from juego.dominios import DOMINIOS
@@ -16,6 +17,7 @@ class AnalisisDominio:
     def __init__(self, dominio, ahora):
         self.grafo = deepcopy(dominio.grafo)
         self.activo = dominio.activo
+        self.metodo = getattr(dominio, 'metodo', 'propio')
         self.aristas = [(a,b) for a in self.grafo for b in sorted(self.grafo[a]) if a < b]
         if dominio.colores:
             self.colores = dict(dominio.colores)
@@ -23,7 +25,8 @@ class AnalisisDominio:
             self.tiempo_ms = dominio.tiempo_ms
         else:
             inicio = perf_counter_ns()
-            self.colores, self.cantidad = resolver_coloreado(self.grafo)
+            resolver = resolver_coloreado if self.metodo=='propio' else resolver_coloreado_comunidad
+            self.colores, self.cantidad = resolver(self.grafo)
             self.tiempo_ms = (perf_counter_ns()-inicio)/1_000_000
         self.grupos = {c: [n for n in self.grafo if self.colores[n] == c]
                        for c in range(1,self.cantidad+1)}
@@ -140,7 +143,8 @@ def dibujar_analisis(ui, w, ahora):
         k=len(a.clique)
         prueba=(f"{', '.join(a.clique)} están conectadas entre sí: hacen falta al menos {k} colores. "
                 f'La solución usa {a.cantidad}: mínimo demostrado.' if k==a.cantidad else
-                f'El mínimo de {a.cantidad} colores se obtuvo probando cantidades crecientes con backtracking.')
+                (f'El mínimo de {a.cantidad} colores se obtuvo probando cantidades crecientes con backtracking.' if a.metodo=='propio' else
+                 f'El voraz utiliza {a.cantidad} colores; no se ha demostrado que sea el mínimo.'))
         ui.texto(50,650,prueba,10,'#a5b2cc',width=int(w-100))
         ui.texto(50,682,f'{len(a.grafo)} objetivos  ·  {len(a.aristas)} interferencias  ·  {a.cantidad} descargas / turnos  ·  '+('Sin conflictos' if not a.conflictos else 'Hay conflictos'),11,tono,True)
     else:

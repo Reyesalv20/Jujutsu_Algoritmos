@@ -44,10 +44,13 @@ def dibujar_panel(ui,w):
         estado='Cobertura parcial · Rutas inalcanzables: '+', '.join(sorted(c.pendientes))
     elif c.exacta and not c.pendientes:
         estado=f'Óptimo exacto: {len(c.elegidos)} patrones cubren las {len(c.universo)} rutas. Cada patrón cuesta un sello.'
+    elif c.metodo=='comunidad':
+        estado='Voraz de la comunidad · No garantiza el mínimo · Pendientes: '+(', '.join(sorted(c.pendientes)) or 'ninguna')
     else:
         estado='Selección manual · Pendientes: '+(', '.join(sorted(c.pendientes)) or 'ninguna')
     ui.texto(28,711,estado,10,'#ed9fae' if c.error else '#cad7e8',width=int(w-56))
-    ui.texto(28,730,'Protege la siguiente acción ofensiva · Una activación por oleada · Patrón táctico del juego, no técnica canónica.',9,'#94a4bf')
+    ui.boton(w-530,521,220,34,'Comparar algoritmos ↗',lambda:ui.comparar_otro('Set Cover'),habilitado=permitido)
+    ui.texto(28,730,'Un cerco por oleada · Protege una acción ofensiva · Patrones tácticos del juego.',9,'#94a4bf')
 
 
 def dibujar_cerco(ui,w):
@@ -69,12 +72,18 @@ def dibujar_cerco(ui,w):
         ui.canvas.create_oval(x-radio,y-86,x+radio,y-4,outline=tono,width=2)
         ui.canvas.create_line(x-radio-4,y-45,x-radio+3,y-54,x-radio+10,y-45,x-radio+3,y-36,x-radio-4,y-45,fill=tono,width=2)
         if mostrando:
-            origen=w*.36
-            puntos=[]
-            for j in range(21):
-                f=(j/20)*progreso
-                puntos.extend((origen+(x-origen)*f,420+(y-43-420)*f-math.sin(f*math.pi)*40))
-            ui.canvas.create_line(*puntos,fill='#447d83',width=1)
+            # Un hilo por patrón: los solapamientos conservan su identidad visual.
+            for patron, cobertura in g.cerco.ataques.items():
+                if patron not in g.cerco.elegidos or o['nombre'] not in cobertura:
+                    continue
+                indice=list(g.cerco.ataques).index(patron)
+                origen=w*.32+indice*9
+                puntos=[]
+                for j in range(21):
+                    f=(j/20)*progreso
+                    puntos.extend((origen+(x-origen)*f,
+                                   420+(y-43-420)*f-math.sin(f*math.pi)*(30+indice*6)))
+                ui.canvas.create_line(*puntos,fill=COLORES[indice],width=1)
         if t is not None and i in bloqueados and 1.12<t<1.9:
             avance=min(1,(t-1.12)/.35)
             fin=x-32*avance
