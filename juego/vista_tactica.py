@@ -80,7 +80,7 @@ def dibujar_analisis(ui, w, ahora):
     ui.imagen(fondo,izquierda+1,300,panel-2,261,oscuro=True)
     # La miniatura usa las mismas coordenadas relativas que las áreas del combate.
     if geto:
-        posiciones=posiciones_geto(panel,len(ui.combate.objetivos))
+        posiciones=posiciones_geto(panel,len(ui.combate.objetivos),amplia=ui.personaje==2)
         mini={n:(izquierda+posiciones[i][0],300+posiciones[i][1]*261/310)
               for n in a.grafo for i,o in enumerate(ui.combate.objetivos) if o['nombre']==n}
     else:

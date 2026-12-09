@@ -32,3 +32,11 @@ def tiempo_visual(transcurrido, cinematica=False):
     if transcurrido < limite*factor:
         return transcurrido/factor
     return limite + transcurrido-limite*factor
+
+
+def tiempo_invocacion(transcurrido, cantidad=1):
+    """Da tiempo a leer la invocación; el contraataque mantiene su velocidad."""
+    transcurrido=max(0,transcurrido)
+    limite=1.12;factor=min(2.55,1.65+.3*max(0,cantidad-1))
+    if transcurrido<limite*factor:return transcurrido/factor
+    return limite+transcurrido-limite*factor

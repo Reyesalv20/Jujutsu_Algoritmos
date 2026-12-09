@@ -76,6 +76,9 @@ class CombateGrupal:
             self.numero_descarga=0
 
     def atacar_grupo(self):
+        if not self.seleccion_compatible:
+            self.mensaje='Elige Perros divinos o Totalidad; son formas alternativas.'
+            return False
         energia,danio = self.totales()
         validas={t['nombre'] for t in self.tecnicas}
         if self.terminado or self.oleada_completa or not self.elegidas or not self.elegidas<=validas or energia>100:

@@ -7,6 +7,7 @@ from juego.villanos import VILLANOS
 from juego.dominio_combate import DominioCombate
 
 from juego.tecnicas import tecnicas_personaje
+from juego.compatibilidad_tecnicas import conflicto, resolver_compatible, PAREJA, TOTALIDAD
 from juego.combate_grupal import CombateGrupal
 
 # Compatibilidad para ejemplos anteriores; el combate usa su catálogo propio.
@@ -75,11 +76,26 @@ class Combate(CombateGrupal):
         seleccion = self.seleccion
         return sum(t['energia'] for t in seleccion), sum(t['danio'] for t in seleccion)
 
+    def alternar_tecnica(self,nombre):
+        if self.terminado or nombre not in {t['nombre'] for t in self.tecnicas}:return
+        if nombre in self.elegidas:
+            self.elegidas.remove(nombre)
+            return
+        self.elegidas.add(nombre)
+        if conflicto(self.personaje,self.elegidas):
+            otra=TOTALIDAD if nombre==PAREJA else PAREJA
+            self.elegidas.remove(otra)
+            self.mensaje='Formas alternativas: Totalidad reemplaza a la pareja de perros; no se invocan juntas.'
+
+    @property
+    def seleccion_compatible(self):
+        return not conflicto(self.personaje,self.elegidas)
+
     def sugerir(self):
         if not self.terminado:
             tecnicas = self.tecnicas
             inicio = perf_counter_ns()
-            nombres, _, _ = resolver_knapsack(tecnicas, 100)
+            nombres, _, _ = resolver_compatible(resolver_knapsack, tecnicas, 100, self.personaje)
             self.tiempo_knapsack_ms = (perf_counter_ns()-inicio)/1_000_000
             self.elegidas = set(nombres)
             self.mensaje = "Sugerencia aleatoria lista. Puedes modificarla antes de atacar; no garantiza el óptimo."
@@ -95,7 +111,7 @@ class Combate(CombateGrupal):
         for nombre, resolver in metodos:
             entrada = deepcopy(tecnicas)
             inicio = perf_counter_ns()
-            nombres, danio, energia = resolver(entrada, 100)
+            nombres, danio, energia = resolver_compatible(resolver, entrada, 100, self.personaje)
             tiempo = (perf_counter_ns() - inicio) / 1_000_000
             resultados[nombre] = dict(nombres=nombres, danio=danio, energia=energia, tiempo_ms=tiempo)
         self.comparacion_knapsack = resultados
@@ -117,6 +133,9 @@ class Combate(CombateGrupal):
         if self.grupal:
             return self.atacar_grupo()
         if self.terminado:
+            return False
+        if not self.seleccion_compatible:
+            self.mensaje='Elige Perros divinos o Totalidad; son formas alternativas.'
             return False
         energia, danio = self.totales()
         validas = {t['nombre'] for t in self.tecnicas}

@@ -29,7 +29,7 @@ def dibujar_panel(ui,w):
     ui.texto(x,574,f'RESERVAS: {g.sellos} SELLOS',12,'#85dfbc',True)
     ui.texto(x,596,f'Coste: {len(c.elegidos)} · Cobertura: {len(c.cubiertos)}/{len(c.universo)}',10,'#a0afc6')
     ui.boton(x,612,250,30,'Optimizar con Set Cover',ui.resolver_cerco,True,habilitado=permitido)
-    ui.texto(x,645,'Set Cover: '+formatear_tiempo(c.tiempo_ms),9,'#85dfbc')
+    ui.texto(x,644,formatear_tiempo(c.tiempo_ms),13,'#85dfbc',True)
     aplicar=permitido and not c.error and 0<len(c.elegidos)<=g.sellos and bool(c.cubiertos)
     etiqueta=('Cerco preparado ✓' if g.barrera_objetivos else 'Cerco consumido') if g.cerco_usado else 'Desplegar cerco →'
     ui.boton(x,663,250,37,etiqueta,ui.aplicar_cerco,habilitado=aplicar)

@@ -9,13 +9,17 @@ from juego.audio import Audio
 from juego.efectos import perfil
 from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses, cargar_invocaciones
-from juego.animacion import poses_turno, duracion_turno, tiempo_visual, ATAQUE, DANIO
+from juego.animacion import poses_turno, duracion_turno, tiempo_visual, tiempo_invocacion, ATAQUE, DANIO
 from juego.combate import Combate
 from juego.medicion import formatear_tiempo
 from juego.vista_cobertura import dibujar_panel as dibujar_panel_cobertura, dibujar_cerco
 from juego.combate_grupal import FORMACIONES
 from juego.encuentro_geto import posiciones_geto
+from juego.composicion_batalla import centro_jugador
 from juego.escena_geto import dibujar_geto, entrada
+from juego.escenario_batalla import dibujar_escenario
+from juego.energia_visual import dibujar_energia
+from juego.invocaciones_megumi import cargar_shikigami, cargar_poses_perros, dibujar_invocaciones, impacto_combo
 from juego.coloreado import ColoreadoVisual
 from juego.dominios import DOMINIOS, DURACION_DOMINIO, dibujar_dominio
 from juego.suelo_dominio import dibujar_zonas
@@ -52,6 +56,10 @@ class Interfaz:
             if archivo.exists():
                 with Image.open(archivo) as imagen:
                     self.originales[nombre] = imagen.convert('RGBA')
+        panoramica=self.recursos / 'arena_panoramica.png'
+        if panoramica.exists():
+            with Image.open(panoramica) as imagen:
+                self.originales['arena_panoramica']=imagen.convert('RGBA')
         atlas_poses = self.recursos / 'anime_poses.png'
         self.poses = cargar_poses(atlas_poses) if atlas_poses.exists() else None
         atlas_villanos = self.recursos / 'villanos_poses.png'
@@ -69,6 +77,10 @@ class Interfaz:
         if atlas_geto.exists():
             for i, figura in enumerate(cargar_invocaciones(atlas_geto)):
                 self.originales['geto_sprite_'+str(i)] = figura
+        archivo_shikigami=self.recursos / 'megumi' / 'shikigami.png'
+        self.shikigami=cargar_shikigami(archivo_shikigami) if archivo_shikigami.exists() else None
+        archivo_perros=self.recursos / 'megumi' / 'perros_ataque.png'
+        self.poses_perros=cargar_poses_perros(archivo_perros) if archivo_perros.exists() else None
         self.combate = Combate(grupal=True,encuentro='geto')
         self.grafo_ui = ColoreadoVisual()
         self.pantalla = 'inicio'
@@ -107,7 +119,8 @@ class Interfaz:
             self.finalizar_dominio()
         if self.animacion:
             tiempo = self.reloj_turno()
-            if tiempo > .45 and not self.animacion['impacto']:
+            umbral=impacto_combo(self.animacion) if self.animacion.get('invocaciones') else .45
+            if tiempo > umbral and not self.animacion['impacto']:
                 self.audio.efecto(perfil(self.personaje)['id'] + '_impacto')
                 self.animacion['impacto'] = True
             if self.animacion['contraataque'] and tiempo > 1.10 and not self.animacion.get('carga_enemiga'):
@@ -182,7 +195,12 @@ class Interfaz:
 
     def boton(self, x, y, w, h, texto, accion, activo=False, habilitado=True):
         color = PURPLE if activo else '#26334a'
-        self.caja(x, y, w, h, color if habilitado else '#1b2433')
+        relleno=color if habilitado else '#171e2a'
+        radio=min(9,h/3)
+        puntos=(x+radio,y,x+w-radio,y,x+w,y,x+w,y+radio,x+w,y+h-radio,
+                x+w,y+h,x+w-radio,y+h,x+radio,y+h,x,y+h,x,y+h-radio,x,y+radio,x,y)
+        self.canvas.create_polygon(*puntos,smooth=True,splinesteps=16,fill=relleno,
+                                   outline='#73608e' if activo and habilitado else '#344259',width=1)
         self.canvas.create_text(x+w/2, y+h/2, text=texto,
             fill=(BG if activo else WHITE) if habilitado else MUTED,
             font=('Helvetica', 11, 'bold'))
@@ -258,12 +276,7 @@ class Interfaz:
             self.panel = 'Knapsack'
 
     def alternar(self, nombre):
-        if self.combate.terminado:
-            return
-        if nombre in self.combate.elegidas:
-            self.combate.elegidas.remove(nombre)
-        else:
-            self.combate.elegidas.add(nombre)
+        self.combate.alternar_tecnica(nombre)
 
     def atacar(self):
         if self.animacion or self.dominio is not None:
@@ -282,6 +295,7 @@ class Interfaz:
                              'tecnica': etiqueta.upper(), 'efecto': principal['efecto'], 'danio': self.combate.ultimo_danio,
                              'propagacion': (.55 if self.combate.grupal and self.combate.dominio.activo else self.combate.dominio.propagacion) if self.combate.ultimo_danio else 0,
                              'cinematica': self.personaje == 0,
+                             'invocaciones': [t['nombre'] for t in seleccion] if self.personaje==2 else [],
                              'contraataque': ((self.combate.ultimo_contraataque > 0 or self.combate.ultimo_bloqueado > 0) if self.combate.grupal else self.combate.enemigo > 0), 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
                              'turno_anterior': turno_anterior, 'vidas_anteriores': vidas_anteriores,
@@ -289,6 +303,8 @@ class Interfaz:
                              'evadido': self.combate.ultimo_evadido if self.combate.grupal else False}
 
     def reloj_turno(self):
+        if self.animacion.get('invocaciones'):
+            return tiempo_invocacion(time.monotonic()-self.animacion['inicio']-self.animacion.get('propagacion',0),len(self.animacion['invocaciones']))
         return tiempo_visual(time.monotonic()-self.animacion['inicio']-self.animacion.get('propagacion', 0),
                              self.animacion.get('cinematica', False))
 
@@ -451,6 +467,10 @@ class Interfaz:
             self.caja(x, y, w*valor/maximo, 9, color)
 
     def batalla(self, w):
+        if self.panel in ('Comparación', 'Comparación táctica'):
+            if self.panel=='Comparación':self.panel_comparacion_knapsack(w)
+            else:self.panel_comparacion_tactica(w)
+            return
         g = self.combate
         nombre, _, color = PERSONAJES[self.personaje]
         vida, enemigo, turno = g.vida, g.enemigo, g.turno
@@ -468,14 +488,14 @@ class Interfaz:
             if self.en_propagacion():
                 mensaje = 'El dominio dirige la descarga al grupo de objetivos…'
         fondo = 'dominio_'+DOMINIOS[self.personaje]['id'] if self.dominio_activo == self.personaje else 'arena'
-        self.imagen(fondo,28,92,w-56,380,anclar_suelo=g.grupal and g.encuentro=='geto' and not (g.dominio.activo and self.personaje==0))
+        dibujar_escenario(self,w,fondo)
         self.zonas_combate(w)
-        self.caja(28, 92, w-56, 70, '#15101c')
+        self.canvas.create_line(46,157,343,157,fill='#4c3b60',width=1)
         self.texto(46, 103, nombre.upper(), 16, color, True)
         self.barra(46,139,245,vida,100,color)
         self.texto(305,137,f'{vida}/100',10)
         self.texto(w/2-80,108,f'TURNO {turno:02d}',13,WHITE,True)
-        self.figura(w*.23,350,color)
+        self.figura(centro_jugador(w,self.personaje),350,color)
         if g.grupal:
             self.enemigos_grupo(w)
         else:
@@ -483,7 +503,7 @@ class Interfaz:
             self.barra(w-291,139,245,enemigo,g.villano['vida'],g.villano['color'])
             self.figura(w*.73,350,g.villano['color'],True)
         # Partículas y auras animadas, sin modificar las decisiones del algoritmo.
-        auras=[(w*.23,color)]
+        auras=[(centro_jugador(w,self.personaje),color)]
         if not (g.grupal and g.encuentro=='geto'):
             auras.append((w*.73,g.villano['color']))
         for px, tono in auras:
@@ -501,7 +521,7 @@ class Interfaz:
         if g.grupal and self.animacion:
             self.impactos_grupo(w)
         dibujar_cerco(self,w)
-        self.caja(28, 472, w-56, 35, '#1d1320')
+        self.canvas.create_line(43,475,w-43,475,fill='#49344f',width=1)
         self.texto(43, 481, mensaje, 10, WHITE, width=int(w-90))
         for i, panel in enumerate(['Knapsack', 'Set Cover', 'Graph Coloring']):
             self.boton(28+i*180, 521, 171, 34, ('Dominio activo' if g.dominio.activo else 'Expandir dominio') if panel=='Graph Coloring' else panel,
@@ -547,14 +567,15 @@ class Interfaz:
         self.texto(x, 577, f'ENERGÍA {energia}/100 · DAÑO {g.dominio.reforzar(danio)}', 11,
                    '#ff6578' if energia>100 else TEAL, True)
         listo=not g.terminado and not self.animacion and not getattr(g,'oleada_completa',False)
-        self.boton(x,607,250,32,'Sugerir con Knapsack',g.sugerir,habilitado=listo)
-        self.texto(x,642,'Knapsack: '+formatear_tiempo(g.tiempo_knapsack_ms),9,TEAL)
+        self.boton(x,600,250,32,'Sugerir con Knapsack',g.sugerir,habilitado=listo)
+        self.texto(x,636,formatear_tiempo(g.tiempo_knapsack_ms),13,TEAL,True)
         if getattr(g,'oleada_completa',False):
             self.boton(x,655,250,45,'Enfrentar a Geto →' if g.oleada==1 else 'Siguiente oleada →',self.siguiente_oleada,True,habilitado=not self.animacion)
         else:
             self.boton(x,655,250,45,'LIBERAR TÉCNICA  →',self.atacar,True,listo and bool(g.elegidas) and energia<=100)
         self.boton(28,710,240,30,'Comparar heurísticas ↗',self.comparar_heuristicas,habilitado=listo)
-        self.texto(285,719,'Knapsack busca daño; añade apoyo manualmente. La búsqueda aleatoria no garantiza el óptimo.',10,MUTED,width=int(w-320))
+        ayuda=('Perros divinos y Totalidad son formas alternativas; seleccionar una reemplaza la otra.' if self.personaje==2 else 'Knapsack busca daño; añade apoyo manualmente. La búsqueda aleatoria no garantiza el óptimo.')
+        self.texto(285,719,ayuda,10,MUTED,width=int(w-320))
 
     def comparar_heuristicas(self):
         if (self.animacion or self.dominio is not None or getattr(self,'analisis',None) is not None):
@@ -569,25 +590,20 @@ class Interfaz:
             self.panel='Knapsack'
 
     def panel_comparacion_knapsack(self,w):
+        from juego.vista_comparacion import dibujar
         g=self.combate
-        resultados=g.comparacion_knapsack
-        if not resultados:
+        if not g.comparacion_knapsack:
             self.panel='Knapsack'
             return
-        ancho=(w-68)/2
-        for i,(metodo,titulo,nota) in enumerate((
-                ('propio','NUESTRO · Búsqueda aleatoria','100 intentos · Sin garantía de óptimo'),
-                ('comunidad','COMUNIDAD · Voraz modificado','Densidad + mejor técnica · Garantía: al menos OPT/2'))):
-            r=resultados[metodo];x=28+i*(ancho+12)
-            self.caja(x,570,ancho,164,'#191620',TEAL if i else '#c196ff')
-            self.texto(x+12,580,titulo,12,WHITE,True)
-            self.texto(x+12,604,f"{r['danio']} DAÑO BASE · {r['energia']}/100 EN · {formatear_tiempo(r['tiempo_ms'])}",11,TEAL)
-            self.texto(x+12,627,', '.join(r['nombres']) or 'Sin técnicas',10,WHITE,width=int(ancho-24))
-            self.texto(x+12,669,nota,9,MUTED,width=int(ancho-24))
-            self.boton(x+12,693,ancho-24,29,'Usar esta selección',lambda m=metodo:self.usar_heuristica(m),habilitado=not g.terminado and not getattr(g,'oleada_completa',False))
-        self.boton(28,740,220,30,'Comparar de nuevo',self.comparar_heuristicas)
-        self.boton(260,740,220,30,'Volver a las técnicas',lambda:self.cambiar_panel('Knapsack'))
-        self.texto(500,748,'Misma entrada · Una medición por método; el tiempo puede variar.',9,MUTED,width=int(w-525))
+        datos={}
+        for metodo,r in g.comparacion_knapsack.items():
+            datos[metodo]=dict(calidad=r['danio'],tiempo_ms=r['tiempo_ms'],
+                nombre='Búsqueda aleatoria' if metodo=='propio' else 'Voraz modificado',
+                detalle=', '.join(r['nombres']) or 'Sin técnicas',
+                nota=f"Energía: {r['energia']}/100 · "+(('100 intentos por forma; sin garantía de óptimo.' if self.personaje==2 else '100 intentos; sin garantía de óptimo.') if metodo=='propio' else 'Garantía: al menos OPT/2.'))
+        dibujar(self,w,'Knapsack',datos,self.comparar_heuristicas,
+                lambda:self.cambiar_panel('Knapsack'),self.usar_heuristica,
+                habilitado=not g.terminado and not getattr(g,'oleada_completa',False))
 
     def comparar_otro(self, tipo):
         from copy import deepcopy
@@ -634,37 +650,33 @@ class Interfaz:
             g.mensaje='Plan del dominio aplicado: '+('exacto propio.' if metodo=='propio' else 'voraz de la comunidad; puede usar más descargas.')
 
     def panel_comparacion_tactica(self,w):
+        from juego.vista_comparacion import dibujar
         tipo,entrada,resultados=self.comparacion_tactica
-        g=self.combate;ancho=(w-68)/2
-        for i,metodo in enumerate(('propio','comunidad')):
-            r=resultados[metodo];salida=r['salida'];x=28+i*(ancho+12)
-            self.caja(x,570,ancho,164,'#191620',TEAL if i else '#c196ff')
-            titulo='NUESTRO · Búsqueda exacta' if i==0 else 'COMUNIDAD · '+('Máxima cobertura adicional' if tipo=='Set Cover' else 'Primer color disponible')
-            self.texto(x+12,580,titulo,12,WHITE,True)
-            cantidad=len(salida[0]) if tipo=='Set Cover' else salida[1]
-            unidad='SELLOS' if tipo=='Set Cover' else 'DESCARGAS'
-            self.texto(x+12,604,f"{cantidad} {unidad} · {formatear_tiempo(r['tiempo_ms'])}",11,TEAL)
+        g=self.combate;datos={}
+        for metodo,r in resultados.items():
+            salida=r['salida']
             if tipo=='Set Cover':
-                detalle=', '.join(salida[0]) or 'Sin patrones'
-                nota=f"Pendientes: {len(salida[1])} · Reservas: {g.sellos} · "+('Mínimo exacto' if i==0 else 'Sin mínimo garantizado')
+                cantidad=len(salida[0]);detalle=', '.join(salida[0]) or 'Sin patrones'
+                nota=f"Pendientes: {len(salida[1])} · Reservas: {g.sellos} sellos"
+                if cantidad>g.sellos:nota+=' · Reserva insuficiente'
             else:
-                detalle=' · '.join(str(c)+': '+', '.join(n for n in salida[0] if salida[0][n]==c) for c in range(1,cantidad+1)) or 'Grafo vacío'
-                nota='Sin conflictos · '+('Mínimo exacto' if i==0 else 'No garantiza el mínimo')
-            self.texto(x+12,627,detalle,10,WHITE,width=int(ancho-24))
-            if tipo=='Set Cover' and len(salida[0])>g.sellos:
-                nota+=' · No alcanza la reserva'
-            self.texto(x+12,669,nota,9,MUTED,width=int(ancho-24))
-            permitido=(self.cerco_editable() if tipo=='Set Cover' else not getattr(g,'cola_descargas',[]))
-            self.boton(x+12,693,ancho-24,29,'Usar este plan' if permitido else 'Disponible al terminar el ciclo',lambda m=metodo:self.usar_comparacion_tactica(m),habilitado=permitido)
-        self.boton(28,740,220,30,'Comparar de nuevo',lambda:self.comparar_otro(tipo))
-        self.boton(260,740,220,30,'Volver',lambda:self.cambiar_panel('Set Cover' if tipo=='Set Cover' else 'Knapsack'))
-        self.texto(500,748,'Menos sellos o descargas es mejor · Una medición por método.',9,MUTED,width=int(w-525))
+                cantidad=salida[1]
+                detalle='\n'.join('Grupo '+str(c)+': '+', '.join(n for n in salida[0] if salida[0][n]==c) for c in range(1,cantidad+1)) or 'Grafo vacío'
+                nota='Sin conflictos'
+            nota+=' · '+('Mínimo exacto' if metodo=='propio' else 'No garantiza el mínimo')
+            datos[metodo]=dict(calidad=cantidad,tiempo_ms=r['tiempo_ms'],detalle=detalle,nota=nota,
+                nombre='Búsqueda exacta' if metodo=='propio' else ('Máxima cobertura adicional' if tipo=='Set Cover' else 'Primer color disponible'))
+        permitido=self.cerco_editable() if tipo=='Set Cover' else not getattr(g,'cola_descargas',[])
+        dibujar(self,w,tipo,datos,lambda:self.comparar_otro(tipo),
+                lambda:self.cambiar_panel('Set Cover' if tipo=='Set Cover' else 'Knapsack'),
+                self.usar_comparacion_tactica,habilitado=permitido)
 
     def efecto_ataque(self, w):
         t = self.reloj_turno()
         if self.animacion['contraataque'] and t >= 1.12:
             self.efecto_villano(w, t-1.12)
-        elif t < .9:
+        elif t < 1.04:
+            if dibujar_invocaciones(self,w,t):return
             if self.animacion.get('evadido'):
                 return
             efecto = self.animacion.get('efecto')
@@ -674,14 +686,14 @@ class Interfaz:
                 self.efecto_elemental(w, t, efecto)
             elif self.personaje == 0:
                 self.efecto_gojo(w, t)
-            else:
+            elif self.personaje!=2 or not getattr(self,'shikigami',None):
                 self.efecto_tematico(w, t, self.personaje)
 
     def efecto_villano(self, w, t):
         """Fuego, raíces y distorsión: tres contraataques visualmente distintos."""
         c = self.canvas
         rival = self.combate.villano
-        origen, objetivo = w*.73, w*.27
+        origen, objetivo = w*.73, centro_jugador(w,self.personaje)+w*.04
         progreso = max(0, min(1, (t-.22)/.16))
         x = origen + (objetivo-origen)*progreso
         if rival['id'] == 'jogo':
@@ -854,7 +866,7 @@ class Interfaz:
 
     def efecto_tematico(self, w, t, personaje):
         c = self.canvas
-        x1, x2 = w*.27, w*.73
+        x1, x2 = centro_jugador(w,personaje)+w*.04, w*.73
         if personaje == 1:
             # Cortes diagonales que aparecen sucesivamente alrededor del rival.
             if t < .34:
@@ -980,7 +992,7 @@ class Interfaz:
             texto = 'Expande tu dominio: transforma la arena y refuerza tus técnicas.'
         self.texto(28, 751, texto, 10, DOMINIOS[self.personaje]['color'], True, width=int(w-320))
         self.boton(w-264,740,236,35,'Analizar dominio  ↗',self.abrir_analisis)
-        self.texto(w-264,779,'Graph Coloring: '+formatear_tiempo(d.tiempo_ms),9,TEAL)
+        self.texto(w-264,779,'Graph: '+formatear_tiempo(d.tiempo_ms),12,TEAL,True)
 
     def en_propagacion(self):
         return (self.animacion is not None and
@@ -993,7 +1005,7 @@ class Interfaz:
 
     def efecto_apoyo(self, w, t, efecto):
         tono = '#9affd1' if efecto == 'cura' else DOMINIOS[self.personaje]['color']
-        x = w*.27
+        x = centro_jugador(w,self.personaje)+w*.04
         for i in range(4):
             r = 34+i*13+math.sin(t*10+i)*6
             self.canvas.create_oval(x-r,315-r,x+r,315+r,outline=tono,width=2)
@@ -1002,7 +1014,8 @@ class Interfaz:
     def efecto_elemental(self, w, t, efecto):
         tono = {'fuego':'#ff7b39','rayo':'#e9ddff','agua':'#8eeaff'}[efecto]
         progreso = max(0,min(1,(t-.25)/.25))
-        x = w*(.27+.46*progreso)
+        origen=centro_jugador(w,self.personaje)+w*.04
+        x = origen+(w*.73-origen)*progreso
         for i in range(9):
             dx = i*12
             y = 310+math.sin(t*18+i)*22
@@ -1067,6 +1080,10 @@ class Interfaz:
 
     def impactos_grupo(self, w):
         t=self.reloj_turno()
+        if self.animacion.get('invocaciones'):
+            umbral=impacto_combo(self.animacion)
+            if t<umbral:return
+            t=.45+t-umbral
         if not .35<t<.95:
             return
         for i in self.animacion.get('objetivos',[]):
@@ -1075,10 +1092,11 @@ class Interfaz:
             if self.animacion.get('evadido'):
                 self.canvas.create_text(x,y-70,text='ESQUIVADO',fill='#cad3e3',font=('Helvetica',12,'bold'))
                 continue
-            avance=max(0,min(1,(t-.35)/.16))
-            self.canvas.create_line(w*.23,310,w*.23+(x-w*.23)*avance,310+(y-50-310)*avance,fill=color,width=3)
-            r=24+(t-.35)*45
-            self.canvas.create_oval(x-r,y-50-r,x+r,y-50+r,outline=color,width=2)
+            if not self.animacion.get('invocaciones'):
+                avance=max(0,min(1,(t-.35)/.16))
+                self.canvas.create_line(w*.23,310,w*.23+(x-w*.23)*avance,310+(y-50-310)*avance,fill=color,width=3)
+                r=24+(t-.35)*45
+                self.canvas.create_oval(x-r,y-50-r,x+r,y-50+r,outline=color,width=2)
             self.canvas.create_text(x,y-80-(t-.35)*25,text=f"−{self.animacion['danio']}",fill=color,font=('Helvetica',18,'bold'))
 
     def efecto_ataque_grupal(self, w):
@@ -1086,6 +1104,10 @@ class Interfaz:
         if self.animacion['contraataque'] and t>=1.12:
             if not (self.combate.ultimos_protegidos and self.combate.ultimo_contraataque==0):
                 self.efecto_villano(w,t-1.12)
+            return
+        invocado=dibujar_invocaciones(self,w,t)
+        if invocado:
+            self.texto(45,181,'DIEZ SOMBRAS / '+ ' + '.join(self.animacion.get('invocaciones',[])),11,'#a1edda',True,width=int(w*.48))
             return
         efecto=self.animacion.get('efecto')
         if efecto in ('cura','defensa'):
@@ -1095,18 +1117,12 @@ class Interfaz:
             return
         tono={'azul':'#8bd7ff','rojo':'#ff647a','purpura':'#c394ff',
               'fuego':'#ff994e','rayo':'#e6deff','agua':'#87e8fa'}.get(efecto,DOMINIOS[self.personaje]['color'])
-        avance=max(0,min(1,(t-.22)/.23))
-        avance=avance*avance*(3-2*avance)
-        for i in self.animacion.get('objetivos',[]):
-            destino,altura=self.posicion_objetivo(w,i)
-            x=w*.23+(destino-w*.23)*avance
-            for r in (8,16,25):
-                self.canvas.create_oval(x-r,310+(altura-50-310)*avance-r*.7,x+r,310+(altura-50-310)*avance+r*.7,outline=tono,width=2)
+        dibujar_energia(self,w,t,tono)
         self.texto(45,232,self.animacion['tecnica'],11,tono,True,width=260)
 
     def posicion_objetivo(self,w,indice):
         if self.combate.encuentro=='geto':
-            x,y=posiciones_geto(w-56,len(self.combate.objetivos))[indice]
+            x,y=posiciones_geto(w-56,len(self.combate.objetivos),amplia=self.personaje==2)[indice]
             edad=max(0,time.monotonic()-getattr(self,'entrada_oleada',0))
             progreso=entrada(edad,indice)
             return 28+x+26*(1-progreso),162+y+4*(1-progreso)

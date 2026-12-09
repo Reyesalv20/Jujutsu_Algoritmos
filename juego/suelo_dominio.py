@@ -4,6 +4,7 @@ from PIL import Image, ImageDraw
 from juego.dominios import DOMINIOS
 from juego.dominio_combate import SEGUNDOS_POR_GRUPO
 from juego.encuentro_geto import posiciones_geto
+from juego.composicion_batalla import centro_jugador
 
 
 def centros_zonas(ancho, cantidad):
@@ -38,7 +39,7 @@ def dibujar_zonas(ui, w, transcurrido=None):
         for i, nodo in enumerate(d.grafo):
             if grupal and ui.combate.encuentro=='geto':
                 indice=next(j for j,o in enumerate(ui.combate.objetivos) if o['nombre']==nodo)
-                cx,cy=posiciones_geto(ancho,len(ui.combate.objetivos))[indice]
+                cx,cy=posiciones_geto(ancho,len(ui.combate.objetivos),amplia=ui.personaje==2)[indice]
             else:
                 cx, cy = centros_zonas(ancho, len(d.grafo))[i]
             centros.append((cx, cy))
@@ -68,7 +69,8 @@ def dibujar_zonas(ui, w, transcurrido=None):
                 curva=[]
                 for j in range(25):
                     t=j/24
-                    curva.append((ancho*.25+(cx-ancho*.25)*t,
+                    inicio=centro_jugador(w,ui.personaje)-28+35
+                    curva.append((inicio+(cx-inicio)*t,
                                   210+(cy-210)*t-math.sin(t*math.pi)*48))
                 draw.line(curva,fill=(*rgb,110),width=2)
         if propagando and not geto:

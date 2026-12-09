@@ -36,15 +36,18 @@ def grafo_rutas(oleada, objetivos, vivos):
     return grafo
 
 
-def posiciones_geto(ancho, cantidad):
+def posiciones_geto(ancho, cantidad, amplia=False):
     """Anclas del suelo: profundidad estable y espacio para cuerpos y rótulos."""
     if cantidad == 1:
-        return [(ancho*.76,270)]
+        return [(ancho*(.80 if amplia else .76),270)]
     if cantidad == 5:
-        composicion=((.60,148),(.82,148),(.48,270),(.70,270),(.92,270))
+        composicion=((.60,118),(.82,118),(.48,270),(.70,270),(.92,270))
     elif cantidad == 8:
-        composicion=tuple((x,148) for x in (.48,.62,.76,.90))+tuple((x,270) for x in (.50,.64,.78,.92))
+        composicion=tuple((x,118) for x in (.48,.62,.76,.90))+tuple((x,270) for x in (.50,.64,.78,.92))
     else:
         columnas=(cantidad+1)//2
         composicion=tuple((.48+(i%columnas)*(.44/max(1,columnas-1)),148+(i//columnas)*122) for i in range(cantidad))
+    if amplia:
+        # Despejar el centro para las invocaciones sin sacar al último enemigo.
+        composicion=tuple((.54+(x-.48)*(.38/.44),y) for x,y in composicion)
     return [(ancho*x,y) for x,y in composicion]

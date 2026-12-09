@@ -33,3 +33,7 @@ La pantalla muestra **una medición por método**, no un benchmark estadístico.
 ## Verificación
 
 Las pruebas comprueban el caso donde la mejor técnica corrige el fallo del voraz, entradas vacías, energía cero, elementos inviables, posiciones repetidas, validación y conservación de entradas. En 200 instancias pequeñas con semilla 2026 se enumera el óptimo y se verifica factibilidad y daño ≥ OPT/2. También se comprueba la medición, aplicación de ambas selecciones, limpieza y bloqueos de interfaz.
+
+### Formas alternativas de Megumi
+
+Megumi no puede elegir la pareja de Perros Divinos y Totalidad en el mismo turno. El adaptador ejecuta cada solver sobre dos escenarios 0/1 válidos y conserva el de mayor daño. El propio usa cien intentos por escenario; la referencia mantiene su garantía respecto del óptimo compatible. La medición incluye ambas llamadas para ambos métodos. Consulta `INVOCACIONES_MEGUMI.md` para la justificación, el efecto en T(n) y la distinción respecto del Knapsack clásico.

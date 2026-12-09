@@ -23,7 +23,19 @@ class CatalogosTest(unittest.TestCase):
             g=Combate(personaje=personaje)
             with patch('juego.combate.resolver_knapsack',return_value=([],0,0)) as resolver:
                 g.sugerir()
-                resolver.assert_called_once_with(g.tecnicas,100)
+                if personaje!=2:
+                    resolver.assert_called_once_with(g.tecnicas,100)
+                else:
+                    from juego.compatibilidad_tecnicas import conflicto
+                    self.assertEqual(resolver.call_count,2)
+                    nombres=set()
+                    for llamada in resolver.call_args_list:
+                        entrada,capacidad=llamada.args
+                        self.assertEqual(capacidad,100)
+                        self.assertTrue(all(t in g.tecnicas for t in entrada))
+                        self.assertFalse(conflicto(2,[t['nombre'] for t in entrada]))
+                        nombres.update(t['nombre'] for t in entrada)
+                    self.assertEqual(nombres,{t['nombre'] for t in g.tecnicas})
 
     def test_sugerencia_real_es_factible_para_cada_personaje(self):
         estado=random.getstate()
