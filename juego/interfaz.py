@@ -663,9 +663,10 @@ class Interfaz:
                 cantidad=salida[1]
                 detalle='\n'.join('Grupo '+str(c)+': '+', '.join(n for n in salida[0] if salida[0][n]==c) for c in range(1,cantidad+1)) or 'Grafo vacío'
                 nota='Sin conflictos'
-            nota+=' · '+('Mínimo exacto' if metodo=='propio' else 'No garantiza el mínimo')
+            exacto=metodo=='propio' or tipo=='Graph Coloring'
+            nota+=' · '+('Mínimo exacto' if exacto else 'No garantiza el mínimo')
             datos[metodo]=dict(calidad=cantidad,tiempo_ms=r['tiempo_ms'],detalle=detalle,nota=nota,
-                nombre='Búsqueda exacta' if metodo=='propio' else ('Máxima cobertura adicional' if tipo=='Set Cover' else 'Primer color disponible'))
+                nombre='Búsqueda exacta' if metodo=='propio' else ('Máxima cobertura adicional' if tipo=='Set Cover' else 'DSATUR con ramificación y poda'))
         permitido=self.cerco_editable() if tipo=='Set Cover' else not getattr(g,'cola_descargas',[])
         dibujar(self,w,tipo,datos,lambda:self.comparar_otro(tipo),
                 lambda:self.cambiar_panel('Set Cover' if tipo=='Set Cover' else 'Knapsack'),

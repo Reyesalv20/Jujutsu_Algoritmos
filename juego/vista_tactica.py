@@ -144,7 +144,7 @@ def dibujar_analisis(ui, w, ahora):
         prueba=(f"{', '.join(a.clique)} están conectadas entre sí: hacen falta al menos {k} colores. "
                 f'La solución usa {a.cantidad}: mínimo demostrado.' if k==a.cantidad else
                 (f'El mínimo de {a.cantidad} colores se obtuvo probando cantidades crecientes con backtracking.' if a.metodo=='propio' else
-                 f'El voraz utiliza {a.cantidad} colores; no se ha demostrado que sea el mínimo.'))
+                 f'La búsqueda DSATUR con poda agota las alternativas: {a.cantidad} colores es el mínimo.'))
         ui.texto(50,650,prueba,10,'#a5b2cc',width=int(w-100))
         ui.texto(50,682,f'{len(a.grafo)} objetivos  ·  {len(a.aristas)} interferencias  ·  {a.cantidad} descargas / turnos  ·  '+('Sin conflictos' if not a.conflictos else 'Hay conflictos'),11,tono,True)
     else:

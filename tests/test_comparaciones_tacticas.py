@@ -27,10 +27,10 @@ class ComparacionesTacticasTest(unittest.TestCase):
         self.assertEqual(resolver_set_cover_comunidad(set(),{}),([],set()))
         self.assertEqual(resolver_set_cover_comunidad({'x'},{}),([],{'x'}))
 
-    def test_graph_orden_fijo_puede_usar_mas_colores(self):
+    def test_graph_dsatur_bb_alcanza_minimo_en_camino_con_orden_desfavorable(self):
         g={'A':['B'],'D':['C'],'B':['A','C'],'C':['B','D']}
         antes=deepcopy(g)
-        self.assertEqual(resolver_coloreado_comunidad(g)[1],3)
+        self.assertEqual(resolver_coloreado_comunidad(g)[1],2)
         self.assertEqual(resolver_coloreado(g)[1],2)
         self.assertEqual(g,antes)
         self.assertEqual(resolver_coloreado_comunidad({}),({},0))
