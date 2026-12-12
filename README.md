@@ -66,3 +66,7 @@ El encuentro inicial enfrenta al jugador con Geto: cinco maldiciones, después o
 En **Knapsack → Comparar heurísticas** puedes ejecutar la búsqueda aleatoria propia y el voraz modificado de la comunidad con el mismo catálogo y energía, comparar daño y tiempo y usar cualquiera de sus selecciones en combate. [Fuente, garantía, T(n) y protocolo de comparación](docs/KNAPSACK_COMPARACION.md).
 
 Set Cover y Graph Coloring también incluyen comparación entre el método exacto propio y una referencia voraz publicada, con tiempo, calidad y aplicación del plan al combate. Consulta [uso, fuentes, garantías y T(n)](docs/COMPARACIONES_TACTICAS.md).
+
+### Ritual secreto de Mahoraga
+
+Al vencer a Geto con Megumi puedes iniciar un ritual opcional contra Mahoraga, con entrada propia, ataques de espada y adaptación que actualiza el daño usado por Knapsack. La victoria desbloquea una demostración de su invocación como final alternativo. [Acceso, reglas y verificación](docs/MAHORAGA.md).
