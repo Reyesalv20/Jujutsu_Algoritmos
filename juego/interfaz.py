@@ -11,6 +11,9 @@ from juego.villanos import VILLANOS
 from juego.sprites import cargar_poses, cargar_invocaciones
 from juego.animacion import poses_turno, duracion_turno, tiempo_visual, tiempo_invocacion, ATAQUE, DANIO
 from juego.combate import Combate
+from juego.ritual_mahoraga import RitualMahoraga, PATRONES as PATRONES_MAHORAGA
+from juego.progreso import mahoraga_desbloqueado, guardar_mahoraga
+from juego.vista_mahoraga import cargar_mahoraga, dibujar_jefe, dibujar_respuesta, dibujar_escena, actor as actor_mahoraga, DURACION_RITUAL
 from juego.medicion import formatear_tiempo
 from juego.vista_cobertura import dibujar_panel as dibujar_panel_cobertura, dibujar_cerco
 from juego.combate_grupal import FORMACIONES
@@ -81,6 +84,10 @@ class Interfaz:
         self.shikigami=cargar_shikigami(archivo_shikigami) if archivo_shikigami.exists() else None
         archivo_perros=self.recursos / 'megumi' / 'perros_ataque.png'
         self.poses_perros=cargar_poses_perros(archivo_perros) if archivo_perros.exists() else None
+        archivo_mahoraga=self.recursos / 'mahoraga' / 'poses.png'
+        self.poses_mahoraga=cargar_mahoraga(archivo_mahoraga) if archivo_mahoraga.exists() else None
+        self.mahoraga_desbloqueado=mahoraga_desbloqueado()
+        self.ritual_entrada=None
         self.combate = Combate(grupal=True,encuentro='geto')
         self.grafo_ui = ColoreadoVisual()
         self.pantalla = 'inicio'
@@ -115,6 +122,18 @@ class Interfaz:
             return
         self.reloj = time.monotonic()
         self.audio.actualizar()
+        if self.pantalla in ('ritual','mahoraga_demo'):
+            edad=self.reloj-self.ritual_entrada
+            for instante,sonido in ((1.1,'mahoraga_rueda'),(3.6,'mahoraga_impacto')):
+                if edad>=instante and sonido not in self.ritual_sonidos:
+                    self.audio.efecto(sonido);self.ritual_sonidos.add(sonido)
+            if self.pantalla=='mahoraga_demo' and edad>6:
+                ciclo=int((edad-6)/3.2);fase=(edad-6)%3.2
+                if fase>.95 and ciclo!=getattr(self,'demo_ultimo_golpe',-1):
+                    self.audio.efecto('mahoraga_impacto');self.demo_ultimo_golpe=ciclo
+            if self.pantalla=='ritual' and edad>=DURACION_RITUAL:self.finalizar_ritual()
+            self.dibujar();self.ventana.after(33,self.actualizar)
+            return
         if self.dominio is not None and self.reloj-self.dominio >= DURACION_DOMINIO:
             self.finalizar_dominio()
         if self.animacion:
@@ -123,6 +142,8 @@ class Interfaz:
             if tiempo > umbral and not self.animacion['impacto']:
                 self.audio.efecto(perfil(self.personaje)['id'] + '_impacto')
                 self.animacion['impacto'] = True
+            if self.combate.encuentro=='mahoraga' and tiempo>umbral+.02 and self.combate.giros_rueda>self.animacion.get('rueda_anterior',0) and not self.animacion.get('rueda_sonido'):
+                self.audio.efecto('mahoraga_rueda');self.animacion['rueda_sonido']=True
             if self.animacion['contraataque'] and tiempo > 1.10 and not self.animacion.get('carga_enemiga'):
                 self.audio.efecto(self.combate.villano.get('audio',self.combate.villano['id']) + '_carga')
                 self.animacion['carga_enemiga'] = True
@@ -223,6 +244,11 @@ class Interfaz:
                 break
 
     def volver(self):
+        if self.pantalla in ('ritual','mahoraga_demo') or self.combate.encuentro=='mahoraga':
+            self.audio.detener_efectos()
+        if self.combate.encuentro=='mahoraga':
+            self.combate=Combate(personaje=self.personaje,grupal=True,encuentro='geto')
+            self.ritual_entrada=None
         self.analisis = None
         if self.dominio is not None:
             self.audio.detener_efectos()
@@ -236,6 +262,13 @@ class Interfaz:
         self.personaje = indice
 
     def comenzar(self):
+        if self.combate.encuentro=='mahoraga':
+            self.ritual_origen=self.combate
+            self.combate=RitualMahoraga()
+            self.ritual_entrada=time.monotonic();self.ritual_sonidos=set()
+            self.pantalla='ritual';self.animacion=None;self.analisis=None;self.dominio=None;self.dominio_activo=None
+            self.panel='Knapsack';self.audio.efecto('mahoraga_ritual')
+            return
         self.analisis = None
         self.dominio = None
         self.dominio_activo = None
@@ -249,7 +282,38 @@ class Interfaz:
     def mostrar_resultado(self):
         if self.combate.terminado and not self.animacion and self.pantalla == 'combate':
             self.pantalla = 'resultado'
+            if self.combate.encuentro=='mahoraga' and self.combate.enemigo==0 and self.combate.vida>0:
+                self.mahoraga_desbloqueado=True
+                guardar_mahoraga()
             self.audio.efecto('victoria' if self.combate.enemigo == 0 else 'derrota')
+
+    def iniciar_ritual(self):
+        g=self.combate
+        if not (g.encuentro=='geto' and g.personaje==2 and self.personaje==2 and g.terminado and g.enemigo==0 and g.vida>0):return
+        self.ritual_origen=g
+        self.combate=RitualMahoraga()
+        self.ritual_entrada=time.monotonic();self.ritual_sonidos=set()
+        self.animacion=None;self.analisis=None;self.dominio=None;self.dominio_activo=None
+        self.panel='Knapsack';self.pantalla='ritual'
+        self.audio.efecto('mahoraga_ritual')
+
+    def finalizar_ritual(self):
+        if self.pantalla!='ritual':return
+        self.audio.detener_efectos()
+        self.pantalla='combate';self.panel='Knapsack'
+
+    def cancelar_ritual(self):
+        self.audio.detener_efectos()
+        origen=getattr(self,'ritual_origen',None)
+        if origen is not None:
+            self.combate=origen;self.pantalla='resultado';self.ritual_entrada=None
+        else:self.volver()
+
+    def demostrar_mahoraga(self):
+        if not getattr(self,'mahoraga_desbloqueado',False):return
+        self.personaje=2;self.animacion=None;self.analisis=None;self.dominio=None;self.dominio_activo=None
+        self.ritual_entrada=time.monotonic();self.ritual_sonidos=set();self.demo_ultimo_golpe=-1;self.pantalla='mahoraga_demo'
+        self.audio.efecto('mahoraga_ritual')
 
     def cambiar_panel(self, nombre):
         self.panel = nombre
@@ -283,6 +347,8 @@ class Interfaz:
             return
         seleccion = self.combate.seleccion
         _, danio = self.combate.totales()
+        rueda_anterior=getattr(self.combate,'giros_rueda',0)
+        adaptacion_anterior=dict(getattr(self.combate,'adaptaciones',{}))
         vida_anterior = self.combate.vida
         enemigo_anterior = self.combate.enemigo
         vidas_anteriores = list(self.combate.vidas_enemigos) if self.combate.grupal else None
@@ -295,6 +361,7 @@ class Interfaz:
                              'tecnica': etiqueta.upper(), 'efecto': principal['efecto'], 'danio': self.combate.ultimo_danio,
                              'propagacion': (.55 if self.combate.grupal and self.combate.dominio.activo else self.combate.dominio.propagacion) if self.combate.ultimo_danio else 0,
                              'cinematica': self.personaje == 0,
+                             'rueda_anterior':rueda_anterior,'adaptacion_anterior':adaptacion_anterior,
                              'invocaciones': [t['nombre'] for t in seleccion] if self.personaje==2 else [],
                              'contraataque': ((self.combate.ultimo_contraataque > 0 or self.combate.ultimo_bloqueado > 0) if self.combate.grupal else self.combate.enemigo > 0), 'respuesta': False,
                              'vida_anterior': vida_anterior, 'enemigo_anterior': enemigo_anterior,
@@ -383,6 +450,8 @@ class Interfaz:
             self.inicio(w)
         elif self.pantalla == 'practica':
             self.editor_coloreado(w)
+        elif self.pantalla in ('ritual','mahoraga_demo'):
+            dibujar_escena(self,w,max(0,time.monotonic()-self.ritual_entrada),self.pantalla=='mahoraga_demo')
         elif self.pantalla == 'resultado':
             self.resultado(w)
         else:
@@ -414,7 +483,10 @@ class Interfaz:
         else:
             self.boton(790,689,340,48,'Formación: '+FORMACIONES[g.formacion],g.cambiar_formacion)
         self.boton(w-278, 750, 250, 28, 'Práctica de Graph Coloring', self.abrir_practica)
-        self.texto(28, 754, 'Demo académica · Prepara el dominio mientras combates.', 10, MUTED)
+        if getattr(self,'mahoraga_desbloqueado',False):
+            self.boton(28,744,290,34,'Invocar a Mahoraga · Demostración',self.demostrar_mahoraga,True)
+        if not getattr(self,'mahoraga_desbloqueado',False):
+            self.texto(28, 754, 'Demo académica · Prepara el dominio mientras combates.', 10, MUTED)
         self.texto(28, 780, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def resultado(self, w):
@@ -422,22 +494,27 @@ class Interfaz:
         victoria = g.enemigo == 0
         color = TEAL if victoria else '#ff7185'
         personaje = PERSONAJES[self.personaje][0]
+        ritual=g.encuentro=='mahoraga'
+        extra=victoria and ((g.encuentro=='geto' and self.personaje==2) or ritual)
         rival = ('Geto' if g.encuentro=='geto' else 'las tres maldiciones') if g.grupal else g.villano['nombre']
         self.imagen('arena', 28, 92, w-56, 650, oscuro=True)
         self.figura(143, 458, PERSONAJES[self.personaje][2])
-        if g.grupal and g.encuentro=='geto':
+        if ritual:
+            actor_mahoraga(self,w-160,490,220,3 if victoria else 0)
+        elif g.grupal and g.encuentro=='geto':
             self.imagen('geto_sprite_0',w-240,260,180,240)
         else:
             self.figura(w-143, 458, g.villano['color'], enemigo=True)
         self.texto(73, 567, personaje.upper(), 16, WHITE, True)
-        self.texto(w-270,567,('GETO' if g.encuentro=='geto' else 'MALDICIONES') if g.grupal else rival.upper(),16,g.villano['color'],True)
+        self.texto(w-270,567,('MAHORAGA' if ritual else ('GETO' if g.encuentro=='geto' else 'MALDICIONES')) if g.grupal else rival.upper(),16,g.villano['color'],True)
         x = w/2-300
-        self.caja(x, 185, 600, 425, '#15121f', color)
+        self.caja(x, 185, 600, 500 if extra else 425, '#15121f', color)
         self.canvas.create_text(w/2, 220, text='COMBATE FINALIZADO',
                                font=('Helvetica', 11, 'bold'), fill=color)
         self.canvas.create_text(w/2, 274, text='VICTORIA' if victoria else 'DERROTA',
                                font=('Helvetica', 44, 'bold'), fill=color)
         razon = (('Derrotaste las dos oleadas y a Geto.' if g.encuentro=='geto' else 'Todas las maldiciones llegaron a 0 de vida.') if g.grupal else f'Derrotaste a {rival}: su vida llegó a 0.') if victoria else 'Tu vida llegó a 0 antes de eliminar a todos los enemigos.'
+        if ritual:razon=('Mahoraga sometido. Invocación desbloqueada en este final alternativo.' if victoria else 'Megumi cayó durante el ritual. Puedes volver a intentarlo.')
         self.canvas.create_text(w/2, 332, text=razon, width=530,
                                font=('Helvetica', 15), fill=WHITE)
         for i, (etiqueta, valor) in enumerate([
@@ -451,7 +528,9 @@ class Interfaz:
             self.texto(px+12, 418, valor, 23, WHITE, True)
         self.boton(x+24, 505, 268, 48, 'Jugar de nuevo' if victoria else 'Reintentar', self.comenzar, True)
         self.boton(x+308, 505, 268, 48, 'Elegir personaje y rival', self.volver)
-        self.canvas.create_text(w/2, 582, text='Una nueva partida restaura tu vida y la de todas las maldiciones.',
+        if extra:
+            self.boton(x+24,566,552,44,'Invocar a Mahoraga · Final alternativo' if ritual else 'Desafío secreto · Ritual de Mahoraga',self.demostrar_mahoraga if ritual else self.iniciar_ritual,True)
+        self.canvas.create_text(w/2, 646 if extra else 582, text='Una nueva partida restaura tu vida y la de todas las maldiciones.',
                                font=('Helvetica', 10), fill=MUTED)
 
     def etiqueta_audio(self):
@@ -483,6 +562,8 @@ class Interfaz:
             enemigo = self.animacion['enemigo_anterior'] if t < .45 else g.enemigo
             turno = self.animacion['turno_anterior']
             mensaje = ('Las maldiciones supervivientes contraatacan…' if g.grupal else 'La maldición contraataca…') if t >= 1.1 and self.animacion['contraataque'] else 'Liberando técnica…'
+            if g.encuentro=='mahoraga' and t>=1.12 and self.animacion['contraataque']:
+                mensaje='Mahoraga ataca: '+PATRONES_MAHORAGA[g.ataque_mahoraga][0]
             if g.grupal and g.ultimo_bloqueado and t>=1.12:
                 mensaje=f'El cerco intercepta {g.ultimo_bloqueado} de daño · Recibes {g.ultimo_contraataque}.'
             if self.en_propagacion():
@@ -504,7 +585,7 @@ class Interfaz:
             self.figura(w*.73,350,g.villano['color'],True)
         # Partículas y auras animadas, sin modificar las decisiones del algoritmo.
         auras=[(centro_jugador(w,self.personaje),color)]
-        if not (g.grupal and g.encuentro=='geto'):
+        if not (g.grupal and g.encuentro in ('geto','mahoraga')):
             auras.append((w*.73,g.villano['color']))
         for px, tono in auras:
             pulso=5*math.sin(getattr(self, 'reloj', 0)*3)
@@ -523,11 +604,12 @@ class Interfaz:
         dibujar_cerco(self,w)
         self.canvas.create_line(43,475,w-43,475,fill='#49344f',width=1)
         self.texto(43, 481, mensaje, 10, WHITE, width=int(w-90))
-        for i, panel in enumerate(['Knapsack', 'Set Cover', 'Graph Coloring']):
+        paneles=['Knapsack','Graph Coloring'] if g.encuentro=='mahoraga' else ['Knapsack','Set Cover','Graph Coloring']
+        for i, panel in enumerate(paneles):
             self.boton(28+i*180, 521, 171, 34, ('Dominio activo' if g.dominio.activo else 'Expandir dominio') if panel=='Graph Coloring' else panel,
                        lambda p=panel: self.cambiar_panel(p), self.panel == panel,
                        habilitado=not (panel=='Graph Coloring' and g.dominio.activo))
-        if self.panel != 'Set Cover':
+        if self.panel != 'Set Cover' and g.encuentro!='mahoraga':
             self.boton(w-530,521,220,34,'Comparar Graph Coloring',lambda:self.comparar_otro('Graph Coloring'),habilitado=not self.animacion and self.dominio is None)
         self.boton(w-300, 521, 130, 34, 'Otro personaje', self.volver)
         self.boton(w-160, 521, 132, 34, 'Reiniciar', self.comenzar)
@@ -540,7 +622,9 @@ class Interfaz:
         else:
             dibujar_panel_cobertura(self,w)
         if self.panel not in ('Comparación', 'Comparación táctica'):
-            self.controles_dominio(w)
+            if g.encuentro=='mahoraga':
+                self.texto(28,751,'RITUAL INDIVIDUAL · La rueda reduce hasta un 60 % el daño de las familias repetidas. Knapsack usa el daño actual.',10,'#e1d49b',True,width=int(w-56))
+            else:self.controles_dominio(w)
         self.texto(28, 795, self.etiqueta_audio(), 10, '#e8b5c2', width=int(w-56))
 
     def panel_tecnicas(self, w):
@@ -555,6 +639,8 @@ class Interfaz:
             self.caja(x, y, ancho, 3, tono)
             self.texto(x+8, y+9, ('● ' if elegido else '○ ')+tecnica['nombre'], 10, WHITE, True, width=int(ancho-16))
             detalle = f"{tecnica['energia']} EN · {tecnica['danio']} DAÑO"
+            if g.encuentro=='mahoraga' and tecnica.get('resistencia'):
+                detalle+=f" (base {tecnica['danio_base']})"
             if tecnica['cura']:
                 detalle += f" · +{tecnica['cura']} VIDA"
             if tecnica['defensa']:
@@ -691,6 +777,9 @@ class Interfaz:
                 self.efecto_tematico(w, t, self.personaje)
 
     def efecto_villano(self, w, t):
+        if self.combate.encuentro=='mahoraga':
+            dibujar_respuesta(self,w,t)
+            return
         """Fuego, raíces y distorsión: tres contraataques visualmente distintos."""
         c = self.canvas
         rival = self.combate.villano
@@ -1000,6 +1089,7 @@ class Interfaz:
                 time.monotonic()-self.animacion['inicio'] < self.animacion.get('propagacion', 0))
 
     def zonas_combate(self, w):
+        if self.combate.encuentro=='mahoraga':return
         if self.combate.dominio.activo:
             transcurrido = time.monotonic()-self.animacion['inicio'] if self.animacion else None
             dibujar_zonas(self, w, transcurrido)
@@ -1051,6 +1141,9 @@ class Interfaz:
             self.volver()
 
     def enemigos_grupo(self, w):
+        if self.combate.encuentro=='mahoraga':
+            dibujar_jefe(self,w)
+            return
         g=self.combate
         if g.encuentro=='geto':
             self.enemigos_geto(w)
@@ -1122,6 +1215,7 @@ class Interfaz:
         self.texto(45,232,self.animacion['tecnica'],11,tono,True,width=260)
 
     def posicion_objetivo(self,w,indice):
+        if self.combate.encuentro=='mahoraga':return w*.80,462
         if self.combate.encuentro=='geto':
             x,y=posiciones_geto(w-56,len(self.combate.objetivos),amplia=self.personaje==2)[indice]
             edad=max(0,time.monotonic()-getattr(self,'entrada_oleada',0))
@@ -1160,6 +1254,6 @@ class Interfaz:
 
     def cerco_editable(self):
         g=self.combate
-        return (g.grupal and not g.terminado and not g.oleada_completa and not g.cerco_usado
+        return (g.grupal and g.encuentro!='mahoraga' and not g.terminado and not g.oleada_completa and not g.cerco_usado
                 and self.animacion is None and self.dominio is None
                 and getattr(self,'analisis',None) is None)

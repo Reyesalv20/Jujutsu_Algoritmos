@@ -222,3 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 .idea
+
+# Desbloqueos locales del videojuego
+.progreso_local.json
+.progreso_local.tmp
