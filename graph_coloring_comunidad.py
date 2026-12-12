@@ -1,5 +1,6 @@
 """DSATUR Exacto con Branch-and-Bound (Brown, 1972; Brélaz, 1979).
 
+Fuente: https://doi.org/10.1145/359094.359101
 Algoritmo exacto basado en búsqueda en árbol (backtracking) optimizado con:
 1. Cota superior inicial mediante heurística DSATUR.
 2. Cota inferior y pre-coloreado mediante clique maximal.
