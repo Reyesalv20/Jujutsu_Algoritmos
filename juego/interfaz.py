@@ -733,7 +733,10 @@ class Interfaz:
             g.dominio.colores=deepcopy(r['salida'][0]);g.dominio.fases=r['salida'][1]
             g.dominio.tiempo_ms=r['tiempo_ms'];g.dominio.metodo=metodo
             self.panel='Knapsack'
-            g.mensaje='Plan del dominio aplicado: '+('exacto propio.' if metodo=='propio' else 'voraz de la comunidad; puede usar más descargas.')
+            g.mensaje = 'Plan del dominio aplicado: ' + (
+                'backtracking exacto propio.' if metodo == 'propio'
+                else 'DSATUR exacto de la comunidad.'
+            )
 
     def panel_comparacion_tactica(self,w):
         from juego.vista_comparacion import dibujar
