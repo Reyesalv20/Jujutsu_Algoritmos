@@ -1,33 +1,58 @@
 # Comparaciones de Set Cover y Graph Coloring
 
-Los módulos originales `set_cover.py` y `graph_coloring.py` se conservan intactos. Set Cover se compara con un voraz publicado y Graph Coloring con DSATUR con ramificación y poda. Son dos métodos por pantalla, sin algoritmos ocultos adicionales. Los propios son exactos y las referencias son heurísticas: no se presentan como si tuvieran las mismas garantías.
+En Set Cover se comparan dos búsquedas exactas por retroceso. El método propio prueba combinaciones de tamaño creciente y el de la comunidad usa Branch and Reduce. En Graph Coloring se compara el método propio con DSATUR con ramificación y poda. Los módulos originales `set_cover.py` y `graph_coloring.py` se conservan intactos.
 
 ## Uso en combate
 
-- **Set Cover → Comparar algoritmos:** compara sobre el universo y patrones actuales. Cada tarjeta muestra sellos, patrones, pendientes y reservas. **Usar este plan** lleva el resultado al panel defensivo; después se debe **Desplegar cerco**. Elegirlo no gasta sellos ni turnos. Si excede la reserva, el despliegue normal lo impide; se puede volver a selección manual para cobertura parcial. No se sustituye la selección completa por una solución de máximo cubrimiento bajo presupuesto.
-- **Comparar Graph Coloring:** botón superior junto a los paneles. Ambas tarjetas muestran tiempo, descargas y enemigos de cada grupo. **Usar este plan** configura el algoritmo del dominio, sin activarlo ni gastar un turno. No se permite cambiar un ciclo con descargas pendientes. La estrategia elegida se utiliza al recalcular el siguiente ciclo y al cambiar de oleada; una nueva partida vuelve al método propio.
+- **Set Cover → Comparar algoritmos:** compara sobre el universo y patrones actuales. Cada tarjeta muestra sellos, patrones, pendientes y reservas. **Usar este resultado** lleva el resultado al panel defensivo; después se debe **Desplegar cerco**. Elegirlo no gasta sellos ni turnos. Si excede la reserva, el despliegue normal lo impide; se puede volver a selección manual para cobertura parcial. No se sustituye la selección completa por una solución de máximo cubrimiento bajo presupuesto.
+- **Comparar Graph Coloring:** botón superior junto a los paneles. Ambas tarjetas muestran tiempo, descargas y enemigos de cada grupo. **Usar este resultado** configura el algoritmo del dominio, sin activarlo ni gastar un turno. No se permite cambiar un ciclo con descargas pendientes. La estrategia elegida se utiliza al recalcular el siguiente ciclo y al cambiar de oleada; una nueva partida vuelve al método propio.
 
-La comparación de Graph Coloring usa el grafo almacenado del plan actual. Durante un ciclo puede incluir objetivos que murieron después de planificarlo; el grafo se actualiza a los supervivientes al preparar el siguiente ciclo. La vista táctica identifica el método utilizado: un resultado se declara mínimo si coincide con una cota inferior demostrada por clique; el método DSATUR con poda se presenta como exacto y el voraz de Set Cover, como no garantizado.
+La comparación de Graph Coloring usa el grafo almacenado del plan actual. Durante un ciclo puede incluir objetivos que murieron después de planificarlo; el grafo se actualiza a los supervivientes al preparar el siguiente ciclo. La vista táctica indica el método utilizado y explica cómo se demuestra el mínimo.
 
 ## Referencias implementadas
 
-### Set Cover: máxima cobertura adicional
+### Set Cover con Branch and Reduce
 
-Fuente: notas de Carnegie Mellon, capítulo 24, sección 24.3.1:
-https://www.cs.cmu.edu/~15850/notes/lec24.pdf
+Fomin, F. V., Grandoni, F. y Kratsch, D. (2009). [A measure & conquer approach for the analysis of exact algorithms](https://doi.org/10.1145/1552285.1552286). *Journal of the ACM*, 56(5), 1–32.
 
-`set_cover_comunidad.py` restringe las coberturas al universo requerido, separa las rutas inalcanzables y elige repetidamente el patrón que cubre más rutas todavía pendientes. Los empates se resuelven en el orden original. Devuelve la misma estructura que el módulo propio: identificadores y rutas inalcanzables.
+`set_cover_comunidad.py` adapta el algoritmo `msc` de Minimum Set Cover. Conserva el identificador de cada patrón, limita su cobertura a las rutas requeridas y separa las inalcanzables antes de iniciar la búsqueda. Cada llamada trabaja con las rutas que aún quedan por cubrir.
 
-Garantía: si a es el número de rutas alcanzables, el número de patrones elegidos es a lo sumo H_a veces el óptimo para cubrir esas rutas (a>0), donde H_a ≤ 1+ln(a). No se promete un mínimo. Justificación: se reparte el costo de cada elección entre las rutas nuevas; para las rutas de cada conjunto óptimo los cargos suman como máximo H_a. La suma sobre los conjuntos óptimos acota el costo total.
+1. Si no quedan rutas pendientes, devuelve una lista vacía. Si el patrón más grande cubre todo, basta uno. Si le faltan rutas y otro patrón cubre todas las que faltan, dos es el mínimo.
+2. Ordena los patrones por cobertura decreciente. Descarta un patrón si otro conservado cubre todas sus rutas por el mismo coste. Entre duplicados conserva el primero.
+3. Si una ruta aparece en un solo patrón, toda solución debe incluirlo. Durante el paso 2 se registran las rutas vistas y las repetidas. Los patrones con alguna ruta sin repetir son obligatorios. Se eligen juntos, se restan sus rutas de los demás y se vuelve al paso 1.
+4. Elige el patrón que cubre más rutas pendientes.
+5. Si cubre dos rutas, todos los patrones restantes son pares. Un patrón de una sola ruta ya habría sido dominado u obligatorio. Se representa cada ruta como vértice y cada patrón como arista. NetworkX obtiene una cobertura mínima de aristas mediante un emparejamiento máximo y añade una arista incidente por cada vértice libre.
+6. Si cubre más de dos rutas, primero se prueba incluirlo. Si esa solución usa `k` patrones y cada alternativa cubre a lo sumo `b` rutas, con `k − 1` patrones se pueden cubrir como máximo `(k − 1)·b` rutas. Si son menos de las pendientes, se omite la rama de exclusión. En otro caso se prueba excluirlo y se conserva la solución más corta, prefiriendo incluirlo en caso de empate.
 
-Ejemplo externo de diferencia: A={1,2,4,5}, B={1,2,3}, C={4,5,6}. El voraz elige A, B y C; el exacto elige B y C. No se modifica una oleada para forzar esta diferencia. En el juego ambas respuestas pueden coincidir.
+Las reducciones preservan el mínimo y las dos ramas abarcan todas las posibilidades. Por eso el resultado minimiza el número de sellos para cubrir las rutas alcanzables. Por ejemplo, para A = {1, 2, 4, 5}, B = {1, 2, 3} y C = {4, 5, 6}, las rutas 3 y 6 obligan a elegir B y C. Si también se pide la ruta 7, ambos métodos la devuelven como pendiente.
 
-Con m patrones originales, q útiles, z rutas requeridas, a alcanzables y t elecciones:
+Las salidas anticipadas y la poda del paso 6 son optimizaciones del juego. Tanto el juego como la referencia experimental `referencia_br` implementan el caso 2-MSC de la [figura 1 del artículo](https://people.idsia.ch/~grandoni/Pubblicazioni/FGK09jacm.pdf#page=8). Son dos implementaciones del mismo algoritmo.
 
-- Propio: preparación O(m z+z), búsqueda O((a+1) 2^q), memoria auxiliar O(q a+z).
-- Comunidad: preparación O(m z+z), búsqueda O(m a t), memoria O(m a+z); t ≤ min(m,a).
+#### Complejidad
 
-Son cotas de operaciones con hashing esperado por elemento. El universo vacío tiene salida inmediata en el propio; la adaptación voraz sigue preparando las coberturas. Los tiempos de pantalla incluyen la preparación específica de cada función.
+Para `m` patrones de entrada, `q` patrones útiles, `z` rutas requeridas y `a` alcanzables, la preparación con conjuntos cuesta O(m·(z+1) + z) en promedio. Las cotas siguientes suponen tiempo esperado constante por consulta en una tabla hash.
+
+- El método propio usa O((a+1)·2^q) tiempo de búsqueda y O(q·a + z) espacio auxiliar.
+#### Cómo obtener T(n) para Branch and Reduce
+
+Sea `n` el número de patrones de una llamada (al inicio, `n = q`). Usamos `a` como cota del número de rutas alcanzables durante toda la búsqueda.
+
+| Paso de `_msc` | Trabajo local | Llamadas recursivas |
+|---|---|---|
+| 1. Caso vacío o comprobación de uno y dos patrones | O(1) si está vacío, O(n·a) tras ordenar en otro caso | 0 |
+| 2. Ordenar y eliminar dominados | O(n log n) para ordenar y O(n²·a) para comparar conjuntos | 0 |
+| 3. Identificar rutas únicas y restar las coberturas obligatorias | O(n·a) | 1 si hay un obligatorio |
+| 4. Tomar el primero de la lista ordenada | O(1) | 0 |
+| 5. Resolver pares por emparejamiento máximo | O(n + a³) | 0 |
+| 6. Preparar las dos ramas y comparar resultados | O(n·a) | 1 o 2 |
+
+En ambas ramas desaparece el patrón elegido. Al incluirlo también pueden desaparecer otros. Por tanto, cada llamada genera a lo sumo dos subproblemas con hasta `n − 1` patrones. Una cota conservadora para entradas no vacías es
+
+`T(0) = O(1)`
+
+`T(n) ≤ 2T(n − 1) + O(n²·a + a³)`
+
+El árbol tiene como máximo `2^(q+1) − 1` llamadas. Al multiplicar por el coste máximo de una llamada obtenemos **O((q²·a + a³)·2^q)**. Es una cota sencilla y holgada porque el emparejamiento solo se ejecuta en las hojas de pares. El espacio auxiliar es O(q²·a + z) por las coberturas parciales de hasta q niveles de la pila.
 
 ### Graph Coloring: DSATUR con ramificación y poda
 
@@ -46,6 +71,8 @@ Con n vértices y e aristas:
 
 `juego/comparacion_algoritmos.py` ejecuta ambas funciones con copias independientes de la misma entrada. Las copias y el dibujo quedan fuera del intervalo; la validación y preparación propias de cada algoritmo quedan dentro. Se alterna el orden de ejecución entre comparaciones. La vista no altera el estado del juego hasta aplicar un plan.
 
-Una llamada por método es una demostración, no un benchmark estadístico. Repetir con la misma entrada puede devolver la misma solución: ambos son deterministas. Menos sellos o descargas es mejor calidad; menos tiempo es mayor rapidez. No hay un ganador universal.
+La pantalla mide una llamada por método. En Set Cover se espera un empate en sellos, aunque los patrones elegidos pueden variar. Los tiempos dependen de la instancia y de cada ejecución.
 
-Las mediciones del informe corresponden a la revisión 47e226a, con las implementaciones actuales de Set Cover, Knapsack y Graph Coloring (`work/benchmark_jujutsu.py`, semilla 42). Las comparaciones de la interfaz muestran una sola ejecución por método y no reemplazan esas mediciones. Knapsack tiene su documentación aparte en `KNAPSACK_COMPARACION.md`.
+Las mediciones de Set Cover de la revisión `47e226a` corresponden al algoritmo anterior de la comunidad. Para obtener tablas y figuras de Branch and Reduce, genera datos nuevos con `python work/benchmark_jujutsu.py --out resultados` (semilla 42). Usa esa carpeta como entrada de `work/tablas_benchmark.py` y `work/figuras_informe.py`. El juego y el benchmark usan NetworkX. Las gráficas requieren además Matplotlib.
+
+Knapsack tiene su documentación aparte en [KNAPSACK_COMPARACION.md](KNAPSACK_COMPARACION.md).

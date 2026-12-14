@@ -1,6 +1,6 @@
 # Canciones del juego
 
-Archivos aportados por la usuaria, conservados con sus nombres originales:
+Archivos de audio aportados al proyecto, con sus nombres originales:
 
 | Archivo | Uso |
 | --- | --- |

@@ -36,13 +36,9 @@ La adaptación aún simplifica muchos detalles del anime: el dominio conserva un
 
 ## Recurso visual
 
-`assets/geto/invocaciones.png` es un atlas 3×3: Geto y ocho criaturas originales. Fue generado con la herramienta integrada **ImageGen**, con fondo transparente. No es una captura oficial del anime. El juego extrae las celdas y anima su desplazamiento y reacción al impacto; no se presentan como un atlas de cuatro poses por criatura.
+El atlas transparente `assets/geto/invocaciones.png` contiene nueve celdas en una cuadrícula 3×3. Cada personaje usa una sola imagen que se desplaza al entrar y al recibir daño.
 
-Se mantiene el archivo generado sin editar y se procesa al cargar mediante `cargar_invocaciones`. El sonido de las maldiciones reutiliza los efectos abstractos de deformación existentes; no se añadieron voces ni muestras oficiales.
-
-### Prompt final
-
-Use case: stylized-concept. Asset type: transparent sprite atlas for an existing 2D anime academic battle game. Create ONE square 3 by 3 equal-cell sprite sheet, nine isolated full body figures, genuine transparent background, no words or borders. Each figure centered independently within its exact cell with ample transparent margins, consistent scale baseline and no overlap. TOP LEFT CELL: Suguru Geto from Jujutsu Kaisen 0, adult long black hair half bun, recognizable calm face, no forehead stitches, black monk robe and gold/yellow kasaya, white tabi, relaxed one hand raised summoning cursed spirits, facing slightly left toward player. Other eight cells: eight DISTINCT original unnamed low-level cursed spirits consistent with dark supernatural anime: a hunched one-eyed purple crawler; a long-armed blue wraith; a squat green many-eyed creature; a red-black horned beast; a violet floating mask spirit with trailing ink body; a pale insectoid creature; a dark teal worm-like monster; an ochre skeletal goblin. These eight creatures are original game filler, NOT Jogo Hanami Mahito and not named canonical characters. Hand-drawn cel-shaded anime, crisp dark ink outlines, readable silhouettes and restrained purple malice auras, coherent palette, no gore. No scenery, no floor or ground shadow, no frames, no grid lines, no lettering. Precise evenly spaced 3x3 layout so code can extract the nine equal cells.
+`cargar_invocaciones` recorta las celdas al cargar el atlas. Las maldiciones reutilizan los efectos de sonido de deformación.
 
 ## Validación
 

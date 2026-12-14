@@ -20,18 +20,6 @@ Consulta GETO.md para el encuentro inicial de oleadas y FRONTEND_GRAPH_COLORING.
 
 77 pruebas pasan. Se renderizó la arena con tres enemigos, la descarga simultánea, la vista táctica y el resultado. Esto no verifica audio audible ni fluidez en Tkinter; queda pendiente una partida nativa. La revisión nativa anterior informó `pygame.error: mixer not initialized`.
 
-## Imágenes
+## Fondos
 
-Fondos nuevos generados con la herramienta integrada ImageGen, no capturas oficiales del anime. Prompts finales:
-
-### gojo
-
-Use case: stylized-concept. Asset type: full-screen background for 2D anime game domain transition. Cinematic anime background for Infinite Void domain expansion inspired by Satoru Gojo, wide landscape 16:9. An overwhelming black cosmic void, deep navy and cyan, an impossible luminous white circular singularity at central upper horizon, delicate blue-white concentric orbital rings and streams of floating starlight, tiny abstract data fragments and galaxies stretching into infinite depth. Wide dark reflective floor across bottom third, enormous scale, dramatic contrast with negative space in lower center for game overlays. Authentic inked anime background painting with precise light effects, not 3D, not photorealistic. No characters, no text, no UI, no logos. White flare localized not whole screen.
-
-### sukuna
-
-Use case: stylized-concept. Asset type: full-screen background for 2D anime game domain transition. Cinematic anime background for Malevolent Shrine domain expansion inspired by Ryomen Sukuna, wide landscape 16:9. A gigantic sinister weathered Japanese shrine with grotesque bone ornaments and a skull-like central gate, red-black roof, symmetrical central composition, towering above a blood-red reflective flooded ground. Crimson moonlit sky, black clouds, red slash-like energy trails, small floating rubble, ominous dark ink-brush atmosphere. Rich detailed hand-painted anime background, strong silhouette, central shrine behind horizon, empty reflective foreground bottom third for game overlays. Not photorealistic, not 3D. No characters, no text, no UI, no logos, no graphic gore.
-
-### megumi
-
-Use case: stylized-concept. Asset type: full-screen background for 2D anime game domain transition. Cinematic anime background for Chimera Shadow Garden domain expansion inspired by Megumi Fushiguro, wide landscape 16:9. A vast flooded garden of living black ink shadows, dark teal and midnight blue, ruined Japanese stone pillars and abstract branch silhouettes receding into fog, enormous indistinct shadowy wolf-like and bird-like shikigami silhouettes in background, luminous pale teal eyes almost hidden in mist. Liquid black floor across bottom third with spreading turquoise contour ripples, tendrils of shadow, dramatic negative space center foreground for game overlays. Authentic dark anime background painting, beautiful eerie atmosphere, not 3D or photorealistic. No human characters, no lettering, no UI, no logos.
+Los fondos de Gojo, Sukuna y Megumi están en `assets/dominios/`.

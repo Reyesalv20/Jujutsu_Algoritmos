@@ -51,18 +51,17 @@ def resolver_coloreado_comunidad(grafo):
     grados = {u: len(vecinos) for u, vecinos in ady.items()}
     n = len(ady)
 
-    # 1. Cota superior inicial (mejor solución conocida hasta ahora)
+    # Cota superior inicial
     mejor_coloreado, mejor_k = _dsatur_heuristico(ady, grados)
 
-    # 2. Cota inferior mediante clique
+    # Cota inferior por clique
     clique = _encontrar_clique(ady, grados)
     cota_inferior = len(clique)
 
-    # Si la heurística ya alcanzó la cota inferior, es óptimo garantizado
     if mejor_k == cota_inferior:
         return mejor_coloreado, mejor_k
 
-    # 3. Pre-colorear el clique (rompe simetrías y reduce el árbol inicial)
+    # Fijar los colores del clique evita permutaciones equivalentes.
     colores_actuales = {}
     # sat_conteo[u][c] = cuántos vecinos de u tienen actualmente el color c
     sat_conteo = {u: {} for u in ady}
@@ -75,11 +74,10 @@ def resolver_coloreado_comunidad(grafo):
             if v in no_coloreados:
                 sat_conteo[v][idx] = sat_conteo[v].get(idx, 0) + 1
 
-    # 4. Backtracking exacto con poda Branch-and-Bound
+    # Búsqueda exacta con poda
     def backtrack(coloreados_count, max_color):
         nonlocal mejor_k, mejor_coloreado
 
-        # Parada temprana si ya alcanzamos la cota inferior teórica
         if mejor_k == cota_inferior:
             return
 
@@ -88,11 +86,9 @@ def resolver_coloreado_comunidad(grafo):
             mejor_coloreado = colores_actuales.copy()
             return
 
-        # Elegir el nodo no coloreado con mayor saturación (desempate por grado)
         u = max(no_coloreados, key=lambda x: (len(sat_conteo[x]), grados[x]))
         no_coloreados.remove(u)
 
-        # Límite superior de colores a probar:
         # - max_color + 1 evita simetrías (no usar color 4 si el 3 no se ha usado)
         # - mejor_k - 1 poda ramas que no pueden mejorar la mejor solución
         limite_color = min(max_color + 1, mejor_k - 1)
@@ -106,7 +102,6 @@ def resolver_coloreado_comunidad(grafo):
 
                 backtrack(coloreados_count + 1, max(max_color, c))
 
-                # Deshacer cambios (backtrack)
                 for v in ady[u]:
                     if v in no_coloreados:
                         if sat_conteo[v][c] == 1:

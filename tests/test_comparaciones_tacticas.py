@@ -18,14 +18,64 @@ class ComparacionesTacticasTest(unittest.TestCase):
         p.combate=Combate(grupal=True,encuentro='geto')
         return p
 
-    def test_cover_contraejemplo_voraz_y_rutas_inalcanzables(self):
+    def test_cover_obligatorios_y_rutas_inalcanzables(self):
         u=set(range(1,8));patrones={'a':{1,2,4,5},'b':{1,2,3},'c':{4,5,6}}
         antes=deepcopy(patrones)
-        self.assertEqual(resolver_set_cover_comunidad(u,patrones),(['a','b','c'],{7}))
+        self.assertEqual(resolver_set_cover_comunidad(u,patrones),(['b','c'],{7}))
         self.assertEqual(len(resolver_set_cover(u,patrones)[0]),2)
         self.assertEqual(patrones,antes)
         self.assertEqual(resolver_set_cover_comunidad(set(),{}),([],set()))
         self.assertEqual(resolver_set_cover_comunidad({'x'},{}),([],{'x'}))
+
+    def test_cover_dos_patrones_con_ruta_inalcanzable(self):
+        patrones = {'a': {1, 2, 3}, 'b': {2, 4}, 'c': {1, 4}}
+        elegidos, pendientes = resolver_set_cover_comunidad(set(range(1, 6)), patrones)
+        self.assertEqual(len(elegidos), 2)
+        self.assertEqual(set().union(*(patrones[p] for p in elegidos)), {1, 2, 3, 4})
+        self.assertEqual(pendientes, {5})
+
+    def test_cover_obligatorios_solapados_y_pares_restantes(self):
+        patrones = {'a': {1, 2, 3}, 'b': {2, 3, 4}, 'c': {5, 6},
+                    'd': {6, 7}, 'e': {7, 8}, 'f': {8, 9}, 'g': {9, 5}}
+        universo = set(range(1, 10))
+        elegidos, pendientes = resolver_set_cover_comunidad(universo, patrones)
+        self.assertEqual(len(elegidos), 5)
+        self.assertTrue({'a', 'b'} <= set(elegidos))
+        self.assertEqual(set().union(*(patrones[p] for p in elegidos)), universo)
+        self.assertFalse(pendientes)
+
+    def test_cover_pares_ciclo_impar(self):
+        # El emparejamiento máximo deja una zona libre en el ciclo de cinco.
+        patrones = {str(i): {i, (i + 1) % 5} for i in range(5)}
+        elegidos, pendientes = resolver_set_cover_comunidad(set(range(6)), patrones)
+        self.assertEqual(len(elegidos), 3)
+        self.assertEqual(set().union(*(patrones[n] for n in elegidos)), set(range(5)))
+        self.assertEqual(pendientes, {5})
+
+    def test_cover_excluir_el_mayor_da_el_minimo(self):
+        # Sin dominancia ni zonas únicas, incluir "a" obliga a usar tres patrones.
+        patrones = {'a': {1, 2, 3, 4}, 'b': {1, 2, 5}, 'c': {3, 4, 6},
+                    'd': {1, 3, 5}, 'e': {2, 4, 6}}
+        elegidos, pendientes = resolver_set_cover_comunidad(set(range(1, 7)), patrones)
+        self.assertNotIn('a', elegidos)
+        self.assertEqual(len(elegidos), 2)
+        self.assertEqual(set().union(*(patrones[n] for n in elegidos)), set(range(1, 7)))
+        self.assertEqual(pendientes, set())
+
+    def test_cover_dominancia_duplicados_y_zonas_externas(self):
+        patrones = {'menor': {1}, 'primero': {1, 2}, 'copia': {1, 2, 9}, 'fuera': {9}}
+        self.assertEqual(resolver_set_cover_comunidad({1, 2, 3}, patrones), (['primero'], {3}))
+
+    def test_cover_comparacion_muestra_dos_metodos_exactos(self):
+        p = self.crear()
+        p.comparar_otro('Set Cover')
+        with patch('juego.vista_comparacion.dibujar') as dibujar:
+            p.panel_comparacion_tactica(1180)
+        datos = dibujar.call_args.args[3]
+        self.assertEqual(datos['propio']['nombre'], 'Backtracking por combinaciones')
+        self.assertEqual(datos['comunidad']['nombre'], 'Branch and Reduce')
+        for metodo in datos.values():
+            self.assertIn('Mínimo exacto', metodo['nota'])
 
     def test_graph_dsatur_bb_alcanza_minimo_en_camino_con_orden_desfavorable(self):
         g={'A':['B'],'D':['C'],'B':['A','C'],'C':['B','D']}
@@ -62,7 +112,7 @@ class ComparacionesTacticasTest(unittest.TestCase):
         p.usar_comparacion_tactica('comunidad')
         self.assertEqual(p.panel,'Set Cover')
         self.assertEqual(p.combate.sellos,4)
-        self.assertFalse(p.combate.cerco.exacta)
+        self.assertTrue(p.combate.cerco.exacta)
         self.assertEqual(p.combate.cerco.metodo,'comunidad')
         self.assertTrue(p.combate.aplicar_cerco())
         self.assertEqual(p.combate.sellos,2)
@@ -94,15 +144,15 @@ class ComparacionesTacticasTest(unittest.TestCase):
             self.assertFalse(hasattr(p,'comparacion_tactica'))
             setattr(p,atributo,None)
 
-    def test_cover_en_todas_las_subformaciones_reporta_mismas_inalcanzables(self):
+    def test_cover_en_todas_las_subformaciones_coinciden_minimo_e_inalcanzables(self):
         from juego.cobertura import Cerco
         p=self.crear();g=p.combate;g.oleada=1;g.reiniciar_grupo()
         for mascara in range(256):
             c=Cerco(g.objetivos,[i for i in range(8) if mascara>>i&1])
-            exactos,faltan=resolver_set_cover(c.universo,c.ataques)
-            voraces,pendientes=resolver_set_cover_comunidad(c.universo,c.ataques)
+            propios,faltan=resolver_set_cover(c.universo,c.ataques)
+            comunidad,pendientes=resolver_set_cover_comunidad(c.universo,c.ataques)
             self.assertEqual(faltan,pendientes)
-            cubiertos=set().union(*(c.ataques[n] for n in voraces))
+            cubiertos=set().union(*(c.ataques[n] for n in comunidad))
             self.assertEqual(c.universo-cubiertos,pendientes)
-            self.assertGreaterEqual(len(voraces),len(exactos))
-            self.assertEqual(len(voraces),len(set(voraces)))
+            self.assertEqual(len(comunidad),len(propios))
+            self.assertEqual(len(comunidad),len(set(comunidad)))

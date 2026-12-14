@@ -38,7 +38,7 @@ La demostración posterior es una escena sobre un blanco de práctica: no modifi
 - El cuerpo emerge desde la sombra y se utilizan motas, ondas y trazos de espada. Los recursos del actor se reciclan y la entrada no acumula una textura por fotograma.
 - `assets/audio/mahoraga_ritual.wav`, `mahoraga_rueda.wav`, `mahoraga_carga.wav` y `mahoraga_impacto.wav`: sonidos originales sintetizados para el prototipo. Usan los controles de volumen y silencio existentes; no interrumpen la canción del usuario.
 
-El atlas es arte generado, no un recurso oficial del anime. Herramienta integrada `image_gen`, salida nueva `exec-737a5da0-d229-4818-902f-c84947cefb7d.png`, copiada al repositorio. Prompt: cuatro poses completas de Mahoraga en cuadrícula 2×2 con transparencia, orientado a la izquierda, anatomía pálida, pantalón blanco, espada en antebrazo; reposo, preparación, corte y derrota; sin rueda dibujada, sangre, texto o escenario. El render agrega la rueda por separado.
+Las cuatro poses del atlas son reposo, preparación, corte y derrota. La rueda se dibuja por separado.
 
 ## Canon y adaptación académica
 

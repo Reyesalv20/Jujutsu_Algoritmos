@@ -1,7 +1,8 @@
 """Benchmark reproducible de Knapsack, Set Cover y Graph Coloring (semilla 42).
 
 Compara, sobre las mismas entradas, las implementaciones del proyecto (propias
-y de la comunidad) y una referencia externa para Set Cover (Branch and Reduce).
+y de la comunidad). En Set Cover, la comunidad y la referencia experimental
+usan Branch and Reduce con emparejamiento máximo.
 Cada resultado se verifica fuera del intervalo cronometrado.
 
 Uso desde la raíz del repositorio:
@@ -45,7 +46,7 @@ MODULOS = ['knapsack.py', 'knapsack_comunidad.py', 'set_cover.py',
            'set_cover_comunidad.py', 'graph_coloring.py', 'graph_coloring_comunidad.py']
 
 
-# ---------------------------------------------------------------- referencia
+# Referencia
 def dp_optimo(tecnicas, capacidad):
     """Programación dinámica 0/1 (referencia del valor óptimo)."""
     D = [0] * (capacidad + 1)
@@ -123,7 +124,7 @@ def resolver_referencia(zonas_requeridas, ataques):
     return ramificar_y_reducir(coberturas), inalcanzables
 
 
-# ---------------------------------------------------------------- óptimos
+# Óptimos
 def optimo_cover(universo, ataques):
     """Cardinalidad mínima por enumeración de subconjuntos (independiente de los métodos)."""
     alcanzables = set()
@@ -174,7 +175,7 @@ def chi_independiente(grafo):
     return 0
 
 
-# ---------------------------------------------------------------- instancias
+# Instancias
 def instancias_knapsack(rng):
     for n in (8, 12, 16, 20, 30, 50, 100):
         for r in range(30):
@@ -264,7 +265,7 @@ def instancias_coloreado(rng):
            'grafo': grafo_corona(4), 'lotes': LOTES}
 
 
-# ---------------------------------------------------------------- medición
+# Medición
 def medir(metodos, lotes, n_fijo=None):
     """metodos: lista de (nombre, fn, pre). pre(lote) corre fuera del cronómetro."""
     n_por = {}
@@ -387,7 +388,7 @@ def ejecutar(inst, filas_medicion):
     return resumen
 
 
-# ---------------------------------------------------------------- formato
+# Formato
 def num(x, dec):
     s = f'{x:,.{dec}f}'
     return s.replace(',', '\u0001').replace('.', ',').replace('\u0001', ' ')

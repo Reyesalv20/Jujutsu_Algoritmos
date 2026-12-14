@@ -20,7 +20,7 @@ def dibujar_zonas(ui, w, transcurrido=None):
     grupal = getattr(ui.combate,'grupal',False)
     duracion = .55 if grupal else d.propagacion
     propagando = transcurrido is not None and transcurrido < duracion
-    # Una sola capa reciclada: sin acumular PhotoImages en cada fotograma.
+    # Reutilizar la capa evita crear un PhotoImage por fotograma.
     reloj = getattr(ui, 'reloj', 0)
     fotograma = int((transcurrido if propagando else reloj)*24)
     clave = (int(w), ui.personaje, fotograma, propagando, tuple(d.colores.items()))
@@ -55,7 +55,6 @@ def dibujar_zonas(ui, w, transcurrido=None):
                                    cy+math.sin(a)*radio_y*escala*ondulacion))
                 draw.polygon(puntos, fill=(*rgb, int(alpha+intensidad*42)))
                 draw.line(puntos, fill=(*rgb, int(28+intensidad*150)), width=2 if intensidad>.3 else 1)
-            # Corrientes de luz cortas, sin vértices ni letras sobre la arena.
             for j in range(4):
                 a = reloj*.7+i+j*1.7
                 px = cx+math.cos(a)*ancho*.08
@@ -65,7 +64,6 @@ def dibujar_zonas(ui, w, transcurrido=None):
                 avance = pulso % 1
                 r = 12+avance*(42 if geto else ancho*.15)
                 draw.ellipse((cx-r,cy-r*.23,cx+r,cy+r*.23), outline=(*rgb,int(210*(1-avance))),width=3)
-                # Arco que lleva energía desde el hechicero a las áreas activas.
                 curva=[]
                 for j in range(25):
                     t=j/24
@@ -74,7 +72,6 @@ def dibujar_zonas(ui, w, transcurrido=None):
                                   210+(cy-210)*t-math.sin(t*math.pi)*48))
                 draw.line(curva,fill=(*rgb,110),width=2)
         if propagando and not geto:
-            # La corriente converge hacia el rival antes de liberar la técnica.
             avance = min(1,transcurrido/duracion)
             x = ancho*(.25+.49*avance)
             y = 208-math.sin(avance*math.pi)*60

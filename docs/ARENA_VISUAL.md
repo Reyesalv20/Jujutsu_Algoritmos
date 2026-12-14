@@ -1,6 +1,6 @@
 # Arena panorámica y composición del combate
 
-La escena normal utiliza `assets/arena_panoramica.png`, un nuevo fondo generado con la herramienta integrada de generación de imágenes. El arte anterior se conserva para el menú y como respaldo. No requiere red durante el juego.
+El combate usa `assets/arena_panoramica.png`. El fondo del menú sirve de respaldo si falta la panorámica.
 
 El escenario está diseñado en proporción 3:1: ciudad nocturna, luna roja completamente encuadrada, horizonte bajo y amplio suelo de batalla. En ventanas muy anchas el render extiende los laterales con desenfoque y transición suave, evitando cortar la parte superior de la luna. El encuadre y el velo de iluminación se recalculan solo al cambiar el ancho.
 
@@ -9,10 +9,6 @@ La arena ocupa una superficie continua de 420 píxeles de alto. Se retiraron las
 Las criaturas reutilizan el atlas original con escalas mayores: fila trasera 108/100 y delantera 136/116 píxeles para cinco/ocho enemigos; Geto final 250. La fila trasera se alejó para dejar libres las barras de vida. Las anclas se comparten con selección, impactos, coberturas, áreas del dominio y miniatura táctica. Geto se dibuja detrás de sus invocaciones, con escala y luz de fondo; el héroe conserva su escala.
 
 Sombras suaves, sellos de suelo, iluminación de contorno desde la máscara alfa, entrada escalonada y disolución ayudan a integrar los sprites. Las auras usan variantes cacheadas por criatura y estado; las sombras comparten un recurso. Las estelas de ataque tienen núcleo, halo y partículas radiales. La energía y su PhotoImage se reciclan en una única capa a 24 muestras por segundo, sin acumular una imagen por fotograma. Todos estos efectos son visuales: no cambian daño, vida, algoritmos ni gasto de recursos.
-
-## Procedencia del fondo
-
-Herramienta: `image_gen`, generación nueva, sin editar los archivos anteriores. Salida copiada al proyecto desde `exec-5b39432b-d388-4dbb-b3d5-ac0f463ccec4.png`. Prompt: panorama anime de combate 3:1, intersección japonesa en ruinas de noche, edificios a los extremos, luna roja visible en el centro superior, nubes violetas, horizonte al 42 %, asfalto mojado con reflejos y marcas en perspectiva; sin personajes, texto, logos ni interfaz. El fondo es arte generado para el prototipo, no una imagen oficial del anime.
 
 ## Verificación
 

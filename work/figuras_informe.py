@@ -20,6 +20,11 @@ AQUA = '#00b894'      # referencia (BR / DP)
 TEXTO = '#191919'
 SECUNDARIO = '#666666'
 REJILLA = '#e3e3e3'
+METODOS_SET_COVER = [
+    ('propio', 'Propio (backtracking)', AZUL),
+    ('referencia_br', 'Referencia (Branch and Reduce)', AQUA),
+    ('comunidad', 'Comunidad (Branch and Reduce)', NARANJA),
+]
 
 plt.rcParams.update({
     'font.family': 'Arial', 'font.size': 9, 'axes.edgecolor': SECUNDARIO,
@@ -132,10 +137,8 @@ def figura_tiempo_knapsack(filas, carpeta):
 
 def figura_set_cover_aleatorio(filas, carpeta):
     pat = sorted({int(f['tamano']) for f in filas if f['familia'] == 'Set Cover aleatorio'})
-    datos = [('propio', 'Propio (backtracking)', AZUL), ('referencia_br', 'Branch and Reduce (referencia)', AQUA),
-             ('comunidad', 'Comunidad (voraz)', NARANJA)]
     fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    for metodo, nombre, color in datos:
+    for metodo, nombre, color in METODOS_SET_COVER:
         g = agrupar(filas, 'Set Cover aleatorio', metodo, lambda f: int(f['tamano']))
         med, q1, q3 = serie_mediana_iqr(g, pat, 1e3)
         ax.fill_between(pat, q1, q3, color=color, alpha=0.18, linewidth=0)
@@ -152,10 +155,8 @@ def figura_set_cover_aleatorio(filas, carpeta):
 
 def figura_set_cover_disjunto(filas, carpeta):
     n = [4, 6, 8, 10, 12, 14]
-    datos = [('propio', 'Propio (backtracking)', AZUL), ('referencia_br', 'Branch and Reduce (referencia)', AQUA),
-             ('comunidad', 'Comunidad (voraz)', NARANJA)]
     fig, ax = plt.subplots(figsize=(6.5, 3.4))
-    for metodo, nombre, color in datos:
+    for metodo, nombre, color in METODOS_SET_COVER:
         y = []
         for k in n:
             ids = [f for f in filas if f['familia'] == 'Set Cover sintético' and f['id'] == f'disjuntos-{k}'

@@ -14,6 +14,12 @@ Con un universo vacío devuelve `([], set())`. Si la unión de todos los ataques
 
 El método es exacto. Usa el `set` de Python para representar la cobertura y conserva la búsqueda por retroceso del ejemplo original. Con `n` ataques útiles y `z` zonas requeridas, el peor caso toma `O(z · 2ⁿ)` después de preparar las coberturas. Para un tamaño objetivo `k`, cada prefijo de longitud `d` usa los primeros `n - k + d` ataques, de modo que quedan suficientes índices para completar la selección. Al sumar por profundidad hay a lo sumo `C(n + 1, k)` llamadas y, al sumar por tamaño, a lo sumo `2ⁿ⁺¹`. Cada llamada opera sobre hasta `z` zonas. El espacio auxiliar es `O(n · z + z)` por las coberturas guardadas y los conjuntos pendientes en la pila. El crecimiento exponencial y la profundidad de la pila limitan las instancias grandes.
 
+## Algoritmo de la comunidad
+
+`resolver_set_cover_comunidad(zonas_requeridas, ataques)` en `set_cover_comunidad.py` respeta el mismo contrato. Usa **Branch and Reduce**, una búsqueda por retroceso que elimina patrones dominados, selecciona los obligatorios y compara incluir o excluir el patrón que cubre más zonas pendientes. Cuando solo quedan pares, resuelve el caso 2-MSC mediante una cobertura mínima de aristas con NetworkX. Ambos algoritmos devuelven el mismo número mínimo de patrones y las mismas zonas inalcanzables. Los identificadores elegidos pueden variar si hay varios óptimos.
+
+En **Set Cover → Comparar algoritmos** se pueden medir las dos búsquedas y aplicar cualquiera de los planes. La [comparación táctica](COMPARACIONES_TACTICAS.md) explica la fuente, la garantía y la complejidad de la adaptación.
+
 ## Ejecución
 
 Desde la raíz del proyecto, `python set_cover.py` ejecuta el ejemplo de las indicaciones, con resultado `(['corte_norte', 'corte_sur'], set())`. Con `python -m unittest discover -s tests -v` se ejecutan las pruebas. El ejemplo original también está entre las pruebas. Sus conjuntos segundo y tercero cubren las ocho zonas, y ninguno las cubre por sí solo.

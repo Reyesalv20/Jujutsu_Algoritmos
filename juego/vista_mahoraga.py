@@ -150,7 +150,6 @@ def dibujar_escena(ui,w,t,demo=False):
         if .95<fase<1.25:
             for k in range(3):
                 ui.canvas.create_line(w*.85+k*15,490,w*.91+k*15,615,fill='#f1e3bb',width=3)
-    # Pozo de sombra y líneas de energía en perspectiva.
     for i in range(3):
         r=(80+i*25)*max(.1,suave(t/1.5))
         ui.canvas.create_oval(x-r,y-12-i*4,x+r,y+12+i*4,outline=('#314b4b','#528075','#c2bd86')[i],width=2)

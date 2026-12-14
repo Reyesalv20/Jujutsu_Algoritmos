@@ -71,7 +71,6 @@ def resolver_coloreado(grafo):
 
 
 if __name__ == "__main__":
-    # Triángulo: necesita 3 colores.
     grafo = {
         "A": ["B", "C"],
         "B": ["A", "C"],
