@@ -151,7 +151,6 @@ def dibujar_invocaciones(ui,w,t):
             capa.alpha_composite(sprite,(round(px-sprite.width/2),round(py-sprite.height)))
             if falla:continue
             if indice in (0,1) and .50<fase<.76:
-                # Mandíbulas cerrándose: dos arcos de dientes en el contacto real.
                 cierre=suavizar((fase-.5)/.2);abertura=8*(1-cierre)+2
                 for k in range(3):
                     cx=dx-9+k*9

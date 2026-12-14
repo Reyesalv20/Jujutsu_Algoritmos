@@ -37,7 +37,7 @@ def dibujar_dominio(ui, w, t):
     if fase != 'sello':
         if fase == 'ruptura' and recurso in ui.originales:
             progreso=min(1,max(0,(t-.65)/.9))
-            # Revelación radial sobre la calle; cambia el entorno, no la escala del personaje.
+            # Transición radial del escenario.
             paso=round(progreso*14)
             clave=(recurso,int(ancho),alto,paso)
             if getattr(ui,'revelacion_clave',None)!=clave:
@@ -57,7 +57,7 @@ def dibujar_dominio(ui, w, t):
     ui.caja(x0,y0,ancho,24,'#05060b')
     ui.caja(x0,719,ancho,29,'#05060b')
     ui.texto(48,92,'EXPANSIÓN DE DOMINIO',10,tono,True)
-    # Sello y anillos orbitales: el cuerpo permanece al tamaño normal del combate.
+    # Sello del dominio.
     if t < 1.55:
         for j in range(3):
             radio=50+j*25+12*math.sin(t*7+j)
@@ -80,7 +80,6 @@ def dibujar_dominio(ui, w, t):
                 c.create_line(cx,cy,finx,finy,fill=tono,width=1 if j%2 else 2)
     if fase in ('revelacion','zonas'):
         if personaje == 0:
-            # Corrientes orbitales y estrellas: profundidad de vacío infinito.
             for j in range(3):
                 radio=110+j*60+math.sin(t*3+j)*7
                 c.create_oval(cx-radio,350-radio*.30,cx+radio,350+radio*.30,outline=tono,width=2)
@@ -90,7 +89,6 @@ def dibujar_dominio(ui, w, t):
                 r=1+(j%3)*.7
                 c.create_oval(px-r,py-r,px+r,py+r,fill='#d7edff',outline='')
         elif personaje == 1:
-            # Cortes carmesí y partículas alrededor del santuario.
             for j in range(10):
                 px=80+(j*137)%(w-160)
                 py=145+(j*53)%340
@@ -100,7 +98,6 @@ def dibujar_dominio(ui, w, t):
                 px=70+(j*83)%(w-140);py=650-(t*45+j*29)%400
                 c.create_oval(px-2,py-2,px+2,py+2,fill='#ffb088',outline='')
         else:
-            # Jardín líquido: ondas de sombra, pequeñas miradas entre la oscuridad.
             for j in range(7):
                 radio=35+((t*38+j*36)%220)
                 c.create_oval(cx-radio*1.7,550-radio*.22,cx+radio*1.7,550+radio*.22,outline=tono,width=1)

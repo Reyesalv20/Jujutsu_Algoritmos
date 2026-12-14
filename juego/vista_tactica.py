@@ -55,7 +55,7 @@ def dibujar_analisis(ui, w, ahora):
     progreso = min(1,max(0,(ahora-a.cambio)/.28))
     suave = progreso*progreso*(3-2*progreso)
     dy = 10*(1-suave)
-    # Superficie oscura estable: se anima el contenido, no el tamaño de la arena.
+    # La arena mantiene el tamaño durante la animación.
     ui.caja(28,90,w-56,706,'#0e111c','#35405a')
     ui.texto(50,108,'LECTURA DEL CAMPO  /  GRAPH COLORING',10,tono,True)
     ui.texto(50,132,'Vista táctica del dominio',25,'#f0f3ff',True)

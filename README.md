@@ -9,7 +9,7 @@ python3 -m pip install -r requirements.txt
 python3 main.py
 ```
 
-Requiere Python 3 y Tkinter en una sesión de escritorio. Pillow carga los recursos visuales; pygame reproduce música y efectos. En macOS hay una alternativa de audio mediante afplay.
+Requiere Python 3 y Tkinter en una sesión de escritorio. NetworkX resuelve el caso de pares en Set Cover. Pillow carga los recursos visuales; pygame reproduce música y efectos. En macOS hay una alternativa de audio mediante afplay.
 
 ## Demo
 
@@ -28,18 +28,18 @@ Los tres algoritmos están conectados y muestran su tiempo de ejecución. Para S
 - `juego/interfaz.py`: interfaz y animaciones.
 - `juego/audio.py`: música y efectos.
 - `assets/`: imágenes y audio del prototipo.
-- `docs/RECURSOS.md`: procedencia y prompts de las imágenes.
+- `docs/RECURSOS.md`: recursos visuales y de audio.
 - `docs/FRONTEND.md`: recorrido para la reunión.
 
 ## Verificación y limitaciones
 
-Se comprobaron compilación, reglas del combate, archivos WAV y controles de audio con un motor simulado. Las previsualizaciones de `docs/capturas/` son renders estáticos de las órdenes de dibujo, no capturas de una ventana en ejecución. La apertura de Tkinter falló previamente con código 134 en el entorno del asistente, y afplay no pudo iniciar la salida de audio (AudioQueueStart -66680). La reproducción audible y la fluidez requieren comprobación en el escritorio del usuario.
+Las pruebas de audio usan un motor simulado. Las imágenes de `docs/capturas/` son renders estáticos. Para comprobar el sonido y la fluidez hay que ejecutar el juego en el escritorio.
 
 ## Poses de los personajes
 
-La demo alterna cuatro imágenes por personaje: reposo, preparación, ataque y recibir daño. Son 16 dibujos nuevos en `assets/anime_poses.png`, generados con ImageGen. El enemigo contraataca si sobrevive. La lógica de daño sigue separada de la animación.
+El atlas `assets/anime_poses.png` contiene cuatro poses por personaje (reposo, preparación, ataque y daño). El enemigo contraataca si sobrevive. El cálculo de daño es independiente de la animación.
 
-`docs/capturas/animacion.gif` muestra una secuencia renderizada sin abrir Tkinter. La ventana real sigue pendiente de verificación en escritorio. Más detalles y prompt: `docs/ANIMACION.md`.
+El GIF `docs/capturas/animacion.gif` muestra la secuencia de un turno. Ver [Animación por poses](docs/ANIMACION.md).
 
 Jogo, Hanami y Mahito están implementados como rivales seleccionables con cuatro poses, ataques y sonidos propios. Consulta `docs/VILLANOS.md` para los valores provisionales y archivos.
 
@@ -65,7 +65,7 @@ El encuentro inicial enfrenta al jugador con Geto: cinco maldiciones, después o
 
 En **Knapsack → Comparar heurísticas** puedes ejecutar la búsqueda aleatoria propia y el voraz modificado de la comunidad con el mismo catálogo y energía, comparar daño y tiempo y usar cualquiera de sus selecciones en combate. [Fuente, garantía, T(n) y protocolo de comparación](docs/KNAPSACK_COMPARACION.md).
 
-Set Cover y Graph Coloring también incluyen comparación entre el método exacto propio y una referencia voraz publicada, con tiempo, calidad y aplicación del plan al combate. Consulta [uso, fuentes, garantías y T(n)](docs/COMPARACIONES_TACTICAS.md).
+En **Set Cover** puedes comparar el backtracking por combinaciones con **Branch and Reduce**. Ambos minimizan los sellos para cubrir las rutas alcanzables. **Graph Coloring** compara el método propio con DSATUR con ramificación y poda. Cada pantalla muestra el tiempo y el resultado de ambos métodos y permite aplicar el plan al combate. Consulta [uso, fuentes, garantías y T(n)](docs/COMPARACIONES_TACTICAS.md).
 
 ### Ritual secreto de Mahoraga
 

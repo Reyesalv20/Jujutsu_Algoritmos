@@ -60,7 +60,7 @@ def dibujar_energia(ui,w,t,tono):
                                 r=18+((impacto+k/3)%1)*(90 if efecto=='rojo' else 65)
                                 d.ellipse((cx-r,cy-r*.65,cx+r,cy+r*.65),outline=(*rgb,int(220*intensidad)),width=3)
             elif efecto=='corte':
-                # Sukuna: tajos que aparecen sobre cada objetivo, sin proyectil esférico.
+                # Tajos de Sukuna
                 if t<.34:
                     for k in range(3):linea([(origen[0]-22+k*19,origen[1]+20),(origen[0]-5+k*19,origen[1]-25)],ancho=2)
                 else:
@@ -72,7 +72,7 @@ def dibujar_energia(ui,w,t,tono):
                         linea(puntos,(255,65,94),4)
                         d.line(puntos,fill=(255,240,231,int(240*intensidad)),width=1)
             elif efecto=='sombras' and not (getattr(ui,'personaje',None)==2 and getattr(ui,'shikigami',None)):
-                # Megumi: la invocación emerge del suelo, nunca es un rayo de energía.
+                # Invocaciones de Megumi
                 suelo=y-92
                 for k in range(7):
                     f=min(1,t/.42)*k/6
@@ -86,12 +86,11 @@ def dibujar_energia(ui,w,t,tono):
                         linea(puntos,(67,119,121),14)
                         d.ellipse((puntos[-1][0]-12,puntos[-1][1]-9,puntos[-1][0]+12,puntos[-1][1]+8),fill=(12,29,38,250),outline=(120,211,184,240),width=2)
                     else:
-                        # Garras y silueta de invocación: reminiscencia del efecto original.
                         for k in range(4):
                             px=cx-39+k*25
                             d.polygon([(px-12,suelo),(px-4,suelo-alto-12*math.sin(k+t*9)),(px+8,suelo-25),(px+13,suelo)],fill=(9,18,31,245),outline=(102,205,181,235),width=2)
             elif efecto=='fuego':
-                # Kamino: llama de punta afilada con estela incandescente.
+                # Kamino
                 for k in range(6):
                     f=max(0,avance-k*.055);px=origen[0]+(destino[0]-origen[0])*f;py=origen[1]+(destino[1]-origen[1])*f
                     r=max(5,20-k*2)
@@ -99,7 +98,7 @@ def dibujar_energia(ui,w,t,tono):
                     d.polygon([(px-r,py+r),(px-r*.5,py-9),(px+4,py-r*2),(px+r*.5,py-5),(px+r,py+r)],fill=(255,95+20*k,30,int(220*intensidad)))
                 d.polygon([(cx-8,cy+12),(cx+3,cy-25),(cx+9,cy+12)],fill=(255,241,156,int(245*intensidad)))
             elif efecto=='rayo':
-                # Nue: descargas ramificadas desde arriba hacia la maldición.
+                # Descargas de Nue
                 if t<.32:
                     orbe(origen[0],origen[1],10,(186,162,255))
                 else:
@@ -111,7 +110,7 @@ def dibujar_energia(ui,w,t,tono):
                         linea(trazado,(174,156,255),3)
                         d.line(trazado,fill=(249,243,255,int(245*intensidad)),width=1)
             elif efecto=='agua':
-                # Elefante máximo: oleada ancha y salpicaduras, sin orbes.
+                # Elefante máximo
                 for k in range(5):
                     puntos=[(origen[0]+(cx-origen[0])*j/28,
                              origen[1]+(cy-origen[1])*j/28+math.sin(j*.5-t*16+k)*9+k*5) for j in range(29)]
@@ -121,7 +120,7 @@ def dibujar_energia(ui,w,t,tono):
                         a=k*math.pi/8;r=12+impacto*55
                         d.ellipse((cx+math.cos(a)*r-2,cy-math.sin(a)*r-3,cx+math.cos(a)*r+2,cy-math.sin(a)*r+3),fill=(190,247,255,int(220*intensidad)))
             elif efecto=='golpe' and t>.32:
-                # Golpe físico reforzado: ráfaga de impacto, no técnica de proyectil.
+                # Golpe reforzado
                 cx,cy=destino
                 for k in range(8):
                     a=k*math.tau/8;r=12+impacto*38
@@ -132,7 +131,6 @@ def dibujar_energia(ui,w,t,tono):
         ui.imagenes={k:v for k,v in ui.imagenes.items() if k[0]!='energia_ataque'}
         ui._energia_clave=clave
     ui.imagen('energia_ataque',28,92,w-56,420)
-    # Recuperar las ilustraciones originales de la secuencia de Púrpura.
     if efecto=='purpura' and 'gojo_fx' in ui.originales:
         if t<.32:
             ui.imagen('gojo_fx',w*.23-49,230,168,160,celda=0)

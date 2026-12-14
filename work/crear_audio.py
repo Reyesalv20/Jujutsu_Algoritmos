@@ -15,7 +15,7 @@ def guardar(nombre, valores):
         f.setnchannels(1); f.setsampwidth(2); f.setframerate(RATE); f.writeframes(datos.tobytes())
 
 def ambiente():
-    # 8 compases a 120 BPM: secuencia original, no versión del opening.
+    # 8 compases a 120 BPM.
     notas = [110, 110, 130.81, 98, 110, 146.83, 130.81, 98]
     for i in range(16*RATE):
         t=i/RATE; paso=int(t/.25); local=t% .25; golpe=t% .5

@@ -22,7 +22,7 @@ def sprite(ui, indice, x, suelo, altura, opacidad=1, atenuado=False):
     if nombre not in ui.originales or opacidad<=0:
         return
     opacidad=round(max(0,min(1,opacidad))*16)/16
-    # Una variante viva por figura: no acumular imágenes por fotograma.
+    # Se guarda una sola imagen por figura.
     clave=(opacidad,atenuado)
     cache=getattr(ui,'_geto_tintes',{})
     recurso='geto_escena_'+str(indice)
@@ -108,7 +108,6 @@ def dibujar_geto(ui,w,ahora):
             muerte=1
         seleccionado=i==g.objetivo and not g.dominio.activo and vida>0
         tono=datos['color'] if vida_mostrada else '#586174'
-        # Penumbra de contacto y sello de invocación en perspectiva.
         sombra(ui,x,y,radio)
         if vida_mostrada:
             ui.canvas.create_arc(x-radio,y-8,x+radio,y+10,start=15,extent=145,style='arc',outline='#6c486e',width=1)

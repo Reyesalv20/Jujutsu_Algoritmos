@@ -40,12 +40,13 @@ def dibujar_panel(ui,w):
                 'CERCO CONSUMIDO · La protección terminó. Podrás desplegar otro en la siguiente oleada.')
     elif len(c.elegidos)>g.sellos:
         estado='Reservas insuficientes. Selecciona menos patrones para una protección parcial.'
-    elif c.exacta and c.pendientes:
-        estado='Cobertura parcial · Rutas inalcanzables: '+', '.join(sorted(c.pendientes))
-    elif c.exacta and not c.pendientes:
-        estado=f'Óptimo exacto: {len(c.elegidos)} patrones cubren las {len(c.universo)} rutas. Cada patrón cuesta un sello.'
-    elif c.metodo=='comunidad':
-        estado='Voraz de la comunidad · No garantiza el mínimo · Pendientes: '+(', '.join(sorted(c.pendientes)) or 'ninguna')
+    elif c.exacta:
+        metodo='Branch and Reduce' if c.metodo=='comunidad' else 'Backtracking por combinaciones'
+        estado=f'{metodo} · Mínimo exacto de sellos: {len(c.elegidos)}'
+        if c.pendientes:
+            estado+=' · Rutas inalcanzables: '+', '.join(sorted(c.pendientes))
+        else:
+            estado+=' · Todas las rutas cubiertas.'
     else:
         estado='Selección manual · Pendientes: '+(', '.join(sorted(c.pendientes)) or 'ninguna')
     ui.texto(28,711,estado,10,'#ed9fae' if c.error else '#cad7e8',width=int(w-56))
@@ -72,7 +73,7 @@ def dibujar_cerco(ui,w):
         ui.canvas.create_oval(x-radio,y-86,x+radio,y-4,outline=tono,width=2)
         ui.canvas.create_line(x-radio-4,y-45,x-radio+3,y-54,x-radio+10,y-45,x-radio+3,y-36,x-radio-4,y-45,fill=tono,width=2)
         if mostrando:
-            # Un hilo por patrón: los solapamientos conservan su identidad visual.
+            # Cada línea identifica un patrón en las zonas compartidas.
             for patron, cobertura in g.cerco.ataques.items():
                 if patron not in g.cerco.elegidos or o['nombre'] not in cobertura:
                     continue

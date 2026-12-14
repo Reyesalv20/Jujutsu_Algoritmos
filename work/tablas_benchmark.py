@@ -172,7 +172,9 @@ def main():
     sc = tablas_set_cover(filas)
     gc = tablas_coloreado(filas)
     partes = ['## Tabla 6 (Knapsack)\n\n' + kn,
-              '## Tabla 7 (Set Cover Geto y sintético)\n\n' + sc['t7'],
+              '## Tabla 7 (Set Cover Geto y sintético)\n\n'
+              'En las tablas 7 a 10, Propio usa backtracking por combinaciones. '
+              'BR y Comunidad implementan Branch and Reduce con emparejamiento máximo.\n\n' + sc['t7'],
               '## Tabla 8 (Set Cover aleatorio, medianas y cuartiles)\n\n' + sc['t8'],
               '## Tabla 9 (Set Cover aleatorio, conteos)\n\n' + sc['t9'],
               '## Tabla 10 (Set Cover disjunto)\n\n' + sc['t10'],

@@ -201,27 +201,23 @@ Las búsquedas exactas grandes pueden tardar mucho; primero usaremos ejemplos pe
 
 ## 8. Trabajo con Git y GitHub
 
-Actualmente existen `main` y `codex/prototipo-juego`. La rama de integración `Desarrollo` y las ramas individuales del plan todavía no se han creado en este repositorio.
-
-Antes de crear ramas, Ruth debe compartir mediante commit y push la versión base acordada. Cada integrante comienza desde ese mismo commit. Si tienen cambios locales en su copia, guárdenlos antes de cambiar de rama.
-
-Mientras usamos la base actual, los comandos propuestos son:
+Cada integrante parte de la misma versión del prototipo. Antes de cambiar de rama, guarda los cambios locales. Para crear una rama nueva desde la base compartida, elige el bloque correspondiente.
 
 **Set Cover:**
 
 ```sh
 git fetch origin
-git switch -c feature/set-cover origin/codex/prototipo-juego
+git switch -c feature/set-cover origin/prototipo-juego
 ```
 
 **Graph Coloring:**
 
 ```sh
 git fetch origin
-git switch -c feature/graph-coloring origin/codex/prototipo-juego
+git switch -c feature/graph-coloring origin/prototipo-juego
 ```
 
-Si la rama personal ya existe, usar `git switch` con su nombre, sin `-c`. Si el equipo adopta `Desarrollo`, las ramas futuras deben partir de esa base compartida en lugar de la rama del prototipo.
+Si la rama ya existe, usa `git switch` con su nombre, sin `-c`.
 
 Cada integrante hace commits de su propio trabajo y abre un Pull Request hacia la rama de integración acordada. Revisaremos e integraremos una entrega a la vez. No hacer merges sin revisión y autorización del equipo. No ejecutar `reset --hard` ni reemplazar archivos del otro integrante para resolver conflictos.
 

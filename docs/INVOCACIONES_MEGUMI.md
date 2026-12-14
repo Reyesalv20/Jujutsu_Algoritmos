@@ -54,11 +54,7 @@ Esto es una restricción del catálogo del juego, no una modificación silencios
 - `assets/megumi/shikigami.png`: atlas transparente 3×3 con nueve criaturas.
 - `assets/megumi/perros_ataque.png`: atlas 4×3 con cuatro poses de acción para blanco, negro y Totalidad.
 
-Ambos son arte generado para el prototipo, no sprites oficiales. Se cargan una vez; la animación conserva proporciones y recicla una sola capa de tamaño de la arena, con muestreo a 30 fotogramas por segundo. No necesita red. Si falta el atlas de poses caninas se usa la ilustración básica; si falta el atlas general quedan los efectos anteriores como respaldo.
-
-Procedencia: herramienta integrada `image_gen`, salidas nuevas copiadas al proyecto, sin reemplazar arte anterior:
-- `exec-5146b406-6ac5-4a40-a309-872451f591e9.png`: cuadrícula 3×3 de shikigami, transparente, orientados a la derecha, sin texto ni interfaz.
-- `exec-0ad5322d-aa8f-4dae-88a0-2ddee2c1d80c.png`: cuadrícula 4×3 con anticipación, salto con boca abierta, contacto con mandíbula cerrada/garras y recuperación; filas para blanco, negro y Totalidad. Sin sangre, víctimas ni fondo.
+Los dos atlas se cargan una vez. La animación reutiliza una capa del tamaño de la arena a 30 fotogramas por segundo. Si falta el atlas de los perros, se usa la pose básica. Si falta el atlas general, se muestran los efectos de respaldo.
 
 ## Verificación
 

@@ -583,7 +583,6 @@ class Interfaz:
             self.texto(w-278,103,g.villano['nombre'].upper(),16,g.villano['color'],True)
             self.barra(w-291,139,245,enemigo,g.villano['vida'],g.villano['color'])
             self.figura(w*.73,350,g.villano['color'],True)
-        # Partículas y auras animadas, sin modificar las decisiones del algoritmo.
         auras=[(centro_jugador(w,self.personaje),color)]
         if not (g.grupal and g.encuentro in ('geto','mahoraga')):
             auras.append((w*.73,g.villano['color']))
@@ -725,7 +724,7 @@ class Interfaz:
             c=g.preparar_cerco()
             if entrada!=(c.universo,c.ataques):return
             c.elegidos=list(r['salida'][0]);c.pendientes=set(r['salida'][1])
-            c.tiempo_ms=r['tiempo_ms'];c.exacta=metodo=='propio';c.metodo=metodo;c.error=None;c.revision+=1
+            c.tiempo_ms=r['tiempo_ms'];c.exacta=True;c.metodo=metodo;c.error=None;c.revision+=1
             self.cobertura_cambio=time.monotonic()
             self.panel='Set Cover'
         else:
@@ -733,7 +732,7 @@ class Interfaz:
             g.dominio.colores=deepcopy(r['salida'][0]);g.dominio.fases=r['salida'][1]
             g.dominio.tiempo_ms=r['tiempo_ms'];g.dominio.metodo=metodo
             self.panel='Knapsack'
-            g.mensaje='Plan del dominio aplicado: '+('exacto propio.' if metodo=='propio' else 'voraz de la comunidad; puede usar más descargas.')
+            g.mensaje='Plan del dominio aplicado: '+('exacto propio.' if metodo=='propio' else 'DSATUR con ramificación y poda.')
 
     def panel_comparacion_tactica(self,w):
         from juego.vista_comparacion import dibujar
@@ -742,17 +741,17 @@ class Interfaz:
         for metodo,r in resultados.items():
             salida=r['salida']
             if tipo=='Set Cover':
+                nombre='Backtracking por combinaciones' if metodo=='propio' else 'Branch and Reduce'
                 cantidad=len(salida[0]);detalle=', '.join(salida[0]) or 'Sin patrones'
                 nota=f"Pendientes: {len(salida[1])} · Reservas: {g.sellos} sellos"
                 if cantidad>g.sellos:nota+=' · Reserva insuficiente'
             else:
+                nombre='Búsqueda exacta' if metodo=='propio' else 'DSATUR con ramificación y poda'
                 cantidad=salida[1]
                 detalle='\n'.join('Grupo '+str(c)+': '+', '.join(n for n in salida[0] if salida[0][n]==c) for c in range(1,cantidad+1)) or 'Grafo vacío'
                 nota='Sin conflictos'
-            exacto=metodo=='propio' or tipo=='Graph Coloring'
-            nota+=' · '+('Mínimo exacto' if exacto else 'No garantiza el mínimo')
-            datos[metodo]=dict(calidad=cantidad,tiempo_ms=r['tiempo_ms'],detalle=detalle,nota=nota,
-                nombre='Búsqueda exacta' if metodo=='propio' else ('Máxima cobertura adicional' if tipo=='Set Cover' else 'DSATUR con ramificación y poda'))
+            nota+=' · Mínimo exacto'
+            datos[metodo]=dict(calidad=cantidad,tiempo_ms=r['tiempo_ms'],detalle=detalle,nota=nota,nombre=nombre)
         permitido=self.cerco_editable() if tipo=='Set Cover' else not getattr(g,'cola_descargas',[])
         dibujar(self,w,tipo,datos,lambda:self.comparar_otro(tipo),
                 lambda:self.cambiar_panel('Set Cover' if tipo=='Set Cover' else 'Knapsack'),
@@ -819,7 +818,6 @@ class Interfaz:
                 c.create_oval(x-radio,310-radio*.65,x+radio,310+radio*.65,
                               outline='#a9b1ff' if i%2 else '#634e91',width=3)
             if t > .36:
-                # Contorno asimétrico alrededor del jugador, como una distorsión.
                 puntos=[]
                 for i in range(25):
                     angulo=i*math.tau/24
@@ -861,7 +859,6 @@ class Interfaz:
         if t < .32:
             progreso=t/.32
             if tecnica == 'PÚRPURA':
-                # Azul y rojo convergen antes de liberar el orbe violeta.
                 separacion=48*(1-progreso)
                 orbe(origen-separacion,y-14*(1-progreso),12,'#438fff','#ccefff')
                 orbe(origen+separacion,y+14*(1-progreso),12,'#ff416a','#ffe8e9')
@@ -870,7 +867,6 @@ class Interfaz:
         elif t < .45:
             progreso=(t-.32)/.13
             x=origen+(destino-origen)*progreso
-            # Una estela de motas, sin el haz horizontal del enemigo.
             for i in range(8):
                 px=x-i*13
                 r=max(1,7-i*.8)
@@ -880,7 +876,6 @@ class Interfaz:
         else:
             progreso=min(1,(t-.45)/.45)
             if tecnica == 'AZUL':
-                # Las motas se atraen hacia un núcleo azul, como un remolino.
                 orbe(destino,y,22-10*progreso,tono,claro)
                 for i in range(18):
                     angulo=i*math.tau/18+t*14
@@ -890,7 +885,6 @@ class Interfaz:
                     c.create_line(px,py,destino+math.cos(angulo+.25)*radio*.65,
                                   y+math.sin(angulo+.25)*radio*.5,fill=tono,width=3)
             elif tecnica == 'ROJO':
-                # Ondas que se expanden desde el impacto, en sentido de repulsión.
                 for i in range(3):
                     radio=15+((progreso+i/3)%1)*105
                     c.create_oval(destino-radio,y-radio*.75,destino+radio,y+radio*.75,
@@ -911,7 +905,6 @@ class Interfaz:
                 py=y+math.sin(angulo)*radio*.8
                 c.create_line(px,py,px+math.cos(angulo)*12,py+math.sin(angulo)*12,fill=tono,width=2)
             self.texto(destino-25,210-progreso*35,f"−{self.animacion['danio']}",30,claro,True)
-        # Encuadre y energía durante la preparación, sin acercamiento del personaje.
         c.create_rectangle(28, 163, w-28, 181, fill='#08070d', outline='')
         c.create_rectangle(28, 450, w-28, 472, fill='#08070d', outline='')
         if t < .32:
@@ -936,7 +929,6 @@ class Interfaz:
                 frame=2 if progreso < .62 else 3
                 tam=225+progreso*55
                 self.imagen('gojo_fx', destino-tam/2, y-tam/2, tam, tam, celda=frame)
-                # Fragmentos del suelo y líneas de ruptura del espacio.
                 for i in range(12):
                     angulo=i*math.tau/12
                     radio=45+progreso*110
@@ -958,7 +950,6 @@ class Interfaz:
         c = self.canvas
         x1, x2 = centro_jugador(w,personaje)+w*.04, w*.73
         if personaje == 1:
-            # Cortes diagonales que aparecen sucesivamente alrededor del rival.
             if t < .34:
                 for i in range(3):
                     x=x1-35+i*28
@@ -973,7 +964,6 @@ class Interfaz:
                     c.create_line(cx-75,cy-90*inclinacion,cx+75,cy+90*inclinacion,fill='#fff1f0',width=1)
             titulo = self.animacion['tecnica']
         else:
-            # Sombra que recorre el suelo y se eleva en forma de garras.
             avance=min(1,t/.5)
             for i in range(9):
                 centro=x1+(x2-x1)*avance*i/8
